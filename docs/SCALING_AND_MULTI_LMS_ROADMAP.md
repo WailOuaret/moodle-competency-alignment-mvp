@@ -60,7 +60,7 @@ Labels used here:
 | Version | Method | Status |
 |---|---|---|
 | v1 | BM25, K = 5 | **IMPLEMENTED NOW** for the experiment |
-| v2 | stop-words and aliases | **TESTED OFFLINE** as a post-hoc LBG retrieval diagnostic in `scaling_checks.py`. Not the published system accuracy. |
+| v2 | stop-words and aliases | **TESTED OFFLINE** as a post-hoc LBG retrieval diagnostic in `scripts/scaling_checks.py`. Not the published system accuracy. |
 | v3 | hybrid BM25 + dense retrieval | **PROPOSED** |
 
 Every version must record the candidate list and whether a miss was retrieval or model.
@@ -116,7 +116,7 @@ Order inside this phase:
 - A mock backend and an Ollama path that do not change Gemini files
 - An assignment record that fragments through the existing generic branch (**TESTED OFFLINE**, not a Moodle experiment)
 - Documents that separate the reusable engine from Moodle extraction
-- Offline retrieval checks in `scaling_checks.py`: 13 versus 22 competencies on the MVP fragments, the local LBG 432-fragment corpus, computational timings up to 22,000 synthetic profiles, and post-hoc stop-word/alias diagnostics. No model calls. Numbers are in `scaling_results.json`.
+- Offline retrieval checks in `scripts/scaling_checks.py`: 13 versus 22 competencies on the MVP fragments, the local LBG 432-fragment corpus, computational timings up to 22,000 synthetic profiles, and post-hoc stop-word/alias diagnostics. No model calls. Numbers are in `results/scaling_results.json`.
 
 ## What I cannot demonstrate now
 

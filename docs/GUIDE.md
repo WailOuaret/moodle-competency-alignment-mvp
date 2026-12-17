@@ -213,7 +213,7 @@ file list, because that snapshot was taken before this cleanup.
 ## 9. Run scaling checks
 
 ```bash
-python scaling_checks.py --project-root .
+python scripts/scaling_checks.py
 ```
 
 The script:
@@ -221,7 +221,7 @@ The script:
 - does not call Gemini or Ollama
 - does not contact Moodle
 - does not modify frozen responses, the reference, the original BM25 file, or the published metric files
-- writes `scaling_results.json` beside the script
+- writes `results/scaling_results.json` under the repository root
 
 It reports four offline checks:
 
@@ -283,6 +283,9 @@ Those paths are specific to that machine. They are not repository paths, and
 the Python package does not require them. Follow the upstream Moodle Docker
 documentation if you need a local site. Point `MOODLE_BASE_URL` at whatever
 host and port that site actually uses.
+
+To develop the Moodle plugin on the `feature/moodle-plugin` branch against such
+a site, see section 21.
 
 ## 12. Analyze a new resource
 
@@ -510,7 +513,366 @@ when a human disagrees with it. Store the decision beside it.
 - Pages and quiz questions are the evaluated resource types.
 - Quiz text uses a SQL fallback.
 - Hierarchy numbers published beside the Gemini scores are a post-hoc diagnostic. The model did not receive the graph as an input.
-- There is no production REST service, database, or queue.
-- There is no native Moodle plugin and no LTI launch implementation.
+- There is no production REST service, database, or queue. The service in `service/` is a development adapter with no queue and no result store.
+- A Moodle plugin exists only as an alpha prototype on the `feature/moodle-plugin` branch, tested on one local Moodle 5.2 sandbox. It is not a released plugin. There is no LTI launch implementation.
 - No second LMS has been connected or measured.
 - Teacher and supervisor validation of the frozen mappings is `WAITING_FOR_HUMAN`: 0 reviewed of 34. Demo rows are not included in that count.
+
+## 21. Moodle Plugin Development / Sandbox
+
+**Status.** The Moodle plugin is under development on `feature/moodle-plugin`. It
+has been installed and exercised only on one local Moodle 5.2 sandbox, with the
+service's mock backend. A teacher can ask for suggestions for a Moodle Page and
+accept, reject or modify each one; nothing is written to Moodle's competency links. It
+is alpha software, has not been validated by teachers, and is not for production use.
+
+### Where things are
+
+| What | Where |
+|---|---|
+| Plugin source (component `local_compalign`) | `moodle-plugin/compalign/` |
+| Python alignment service | `service/`, see `service/README.md` |
+| Architecture and contract | `docs/MOODLE_PLUGIN_ARCHITECTURE.md` |
+| Plugin location inside Moodle 5.2 | `public/local/compalign` |
+
+Moodle 5.1 and later serve from a `public/` directory, so a plugin goes in
+`public/local/`, not `local/`. The command-line scripts moved with the layout: they
+are in `admin/cli/` at the Moodle root, not under `public/`.
+
+### Link the plugin into the sandbox
+
+The plugin source stays in this repository. Moodle Docker bind-mounts the Moodle
+tree into the container, so a host symlink to this repository would dangle inside
+the container. Mount the plugin directory instead, through Moodle Docker's
+`local.yml` override. `bin/moodle-docker-compose` loads it automatically, and Moodle
+Docker's own `.gitignore` excludes it. Create
+`~/moodle-dev/moodle-docker/local.yml` (merge into an existing one, never overwrite):
+
+```yaml
+services:
+  webserver:
+    volumes:
+      - "/home/<user>/projects/moodle_competency_mvp/moodle-plugin/compalign:/var/www/html/public/local/compalign"
+```
+
+**Back up first. In this setup `moodledata` is not on a volume.** `/var/www/moodledata`
+lives in the web server container's writable layer, so recreating that container
+deletes it: uploaded files, caches and the encryption key. The database is on a
+volume and is not affected.
+
+```bash
+cd ~/moodle-dev/moodle-docker && source ../moodle-env.sh
+STAMP=$(date +%Y%m%d-%H%M%S); mkdir -p ~/moodle-dev/backups
+docker exec moodle_comp_mvp-db-1 pg_dump -U moodle --no-owner moodle > ~/moodle-dev/backups/moodle_$STAMP.sql
+docker exec moodle_comp_mvp-webserver-1 tar -C /var/www -cpf - moodledata > ~/moodle-dev/backups/moodledata_$STAMP.tar
+mkdir -p ~/moodle-dev/moodle/public/local/compalign    # the mount point, owned by you
+```
+
+Then validate, check what Compose would touch, recreate only the web server, and
+restore the data:
+
+```bash
+bin/moodle-docker-compose config > /dev/null
+bin/moodle-docker-compose --dry-run up -d --no-deps webserver    # must list only the webserver
+bin/moodle-docker-compose up -d --no-deps webserver
+docker exec -i moodle_comp_mvp-webserver-1 tar -C /var/www -xpf - < ~/moodle-dev/backups/moodledata_$STAMP.tar
+bin/moodle-docker-compose exec -T webserver ls /var/www/html/public/local/compalign
+```
+
+Never run `docker compose down -v` on this sandbox: it removes the volumes,
+including the database. Install the plugin, then clear the caches:
+
+```bash
+bin/moodle-docker-compose exec -T -u www-data webserver php /var/www/html/admin/cli/upgrade.php --non-interactive
+bin/moodle-docker-compose exec -T -u www-data webserver php /var/www/html/admin/cli/purge_caches.php
+```
+
+You can also open `http://localhost:8000/admin`. Moodle enters maintenance mode
+briefly during the install. The container names assume
+`COMPOSE_PROJECT_NAME=moodle_comp_mvp` from `moodle-env.sh`.
+
+### Start Moodle and the service
+
+Docker Desktop must be running, with WSL integration enabled for the distribution.
+
+```bash
+cd ~/moodle-dev/moodle-docker && source ../moodle-env.sh
+bin/moodle-docker-compose start
+bin/moodle-docker-wait-for-db
+bin/moodle-docker-compose ps
+```
+
+Moodle is at http://localhost:8000. In another terminal start the service. Use the
+mock backend until a live model run has been authorised:
+
+```bash
+cd ~/projects/moodle_competency_mvp && source .venv/bin/activate
+ALIGNMENT_BACKEND=mock uvicorn service.main:app --host 0.0.0.0 --port 8001
+```
+
+`ALIGNMENT_SERVICE_TOKEN` comes from the ignored `.env`. See `service/README.md`.
+
+### Configure the plugin
+
+Site administration → Plugins → Local plugins → Competency Alignment Assistant.
+
+- **Alignment service URL:** `http://host.docker.internal:8001`. From inside the
+  Moodle container this name reaches the machine that runs the service. Plain
+  `http://` is accepted only for local development hosts.
+- **Alignment service token:** the value of `ALIGNMENT_SERVICE_TOKEN`. It is stored
+  encrypted and never shown again.
+- **Competency framework:** the one framework the assistant reads. Choose a visible
+  framework in which every competency has an ID number and a description. Frameworks
+  are never combined. Until one is chosen, analyses are refused.
+- **Maximum suggestions:** how many competencies may be proposed for one resource.
+- **Top-K** is fixed at 5. The first plugin prototype uses Top-K=5, matching the
+  evaluated research configuration, and the service refuses other values.
+- **Official write-back** is off. It is not implemented in this release: the checkbox
+  is reserved and has no effect.
+- **Human review** is always required.
+
+### SANDBOX ONLY: let Moodle reach the service
+
+By default Moodle's HTTP client refuses private addresses and every port except 80
+and 443, a defence against server-side request forgery. The plugin does not bypass
+it. In this sandbox the service sits on a private address and port 8001, so two
+settings under Site administration → General → Security → HTTP security were
+changed, as narrowly as Moodle allows. The previous values and the restore commands
+were saved beside the backups.
+
+1. **cURL allowed ports list:** add `8001`, so the list is `443`, `80`, `8001`.
+2. **cURL blocked hosts list:** inside the container `host.docker.internal` resolves
+   to `192.168.65.254` (`getent ahosts host.docker.internal`). Moodle has no allow
+   list, only a block list, so replace `192.168.0.0/16` with the 16 blocks that cover
+   the same range except that one address:
+
+```text
+192.168.0.0/18     192.168.64.0/24    192.168.65.0/25    192.168.65.128/26
+192.168.65.192/27  192.168.65.224/28  192.168.65.240/29  192.168.65.248/30
+192.168.65.252/31  192.168.65.255/32  192.168.66.0/23    192.168.68.0/22
+192.168.72.0/21    192.168.80.0/20    192.168.96.0/19    192.168.128.0/17
+```
+
+`python -c "import ipaddress as i; print(*i.ip_network('192.168.0.0/16').address_exclude(i.ip_network('192.168.65.254/32')), sep='\n')"`
+prints them. The other entries (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`,
+`localhost`, `169.254.169.254`, and so on) stay.
+
+Do not remove `192.168.0.0/16` wholesale, and do not copy this to a production
+site. Production should use HTTPS, a normal host name and port 443. If Docker
+Desktop changes its host address the plugin reports "Blocked by Moodle": repeat the
+lookup and adjust the carve-out.
+
+**Restoring the original settings.** Do this only when local testing of the plugin is over,
+because the plugin cannot reach the service without the exception. The values from before
+the change are in `~/moodle-dev/backups/sandbox_http_security_before_compalign_20261003-220326.txt`.
+From `~/moodle-dev/moodle-docker`, after `source ../moodle-env.sh`:
+
+```bash
+bin/moodle-docker-compose exec -u www-data webserver php /var/www/html/admin/cli/cfg.php \
+  --name=curlsecurityblockedhosts --set='127.0.0.0/8
+192.168.0.0/16
+10.0.0.0/8
+172.16.0.0/12
+0.0.0.0
+localhost
+169.254.169.254
+0000::1'
+bin/moodle-docker-compose exec -u www-data webserver php /var/www/html/admin/cli/cfg.php \
+  --name=curlsecurityallowedport --set='443
+80'
+```
+
+Afterwards the connection page reports "Blocked by Moodle", which is the expected result.
+
+### Test the connection
+
+Open `http://localhost:8000/local/compalign/index.php` as an administrator. It is
+also linked from the plugin settings page. The check runs on the server, so the
+token never reaches the browser. The page shows one of: Connected, Unauthorized,
+Service unavailable, Invalid response, Blocked by Moodle, or Not configured.
+
+### Analyse a Page and review the suggestions
+
+This works with the mock backend. Its suggestions are placeholders, not model output,
+and the review page says so.
+
+1. As an administrator, select the framework in the plugin settings (above) and check
+   that the connection test says Connected.
+2. As a teacher of the course, open **Competency Alignment** in the course navigation, or
+   `http://localhost:8000/local/compalign/index.php?courseid=<course id>`. The dashboard
+   lists every resource with its status and its current official competency links.
+3. Open **View suggestions** for a Page and press **Suggest competencies**. The page
+   says the analysis is queued. Forums, quizzes and other types are not supported yet.
+4. **Run Moodle's background tasks.** The analysis starts when cron runs, and the sandbox
+   does not run cron by itself. For development run Moodle's own cron script in a spare
+   terminal. **Press Ctrl+C to stop it.**
+
+   ```bash
+   cd ~/moodle-dev/moodle-docker && source ../moodle-env.sh
+   while true; do
+     bin/moodle-docker-compose exec -T -u www-data webserver php /var/www/html/admin/cli/cron.php
+     sleep 2
+   done
+   ```
+
+   The script is `/var/www/html/admin/cli/cron.php` inside the container. Moodle 5.2 has no
+   `public/admin/cli/cron.php`. Each run stays alive for about three minutes (Moodle's default
+   keep-alive window) and keeps checking for new tasks: an analysis queued while cron was running
+   finished 3 seconds later. **The very first run is slow**, about 4 minutes 30 seconds here: it
+   runs about 90 overdue scheduled tasks, several of which reach out over the internet, and two of
+   them (the update check and the Moodle Apps portal) report a failure in this sandbox that does
+   not involve the plugin. Ctrl+C stops the loop, but a run already in progress lives on in the
+   container for up to three minutes; adding `--stop` to the `cron.php` command ends it at once. A
+   lighter loop that only runs the queued analyses uses
+   `php /var/www/html/admin/cli/adhoc_task.php --execute` with `sleep 5` instead.
+   Moodle recommends cron at least once a minute. Before teachers outside the project use the
+   sandbox, cron has to run automatically; that is not set up yet.
+
+5. The page refreshes itself while the analysis waits. When it completes there is one
+   card per suggested competency: the competency and its description, the exact
+   evidence from the Page, any hierarchy note, and the decision form.
+6. Choose **Accept**, **Reject** or **Modify** (Modify needs a different competency of the
+   framework), optionally rate the evidence 0, 1 or 2, add a comment, and save. Nothing
+   is pre-selected. Saving again adds a new revision; the earlier one is kept.
+
+A failed analysis shows a short reason and a **Reanalyse** button; an administrator
+finds the detail in the analysis record. If the Page or the framework changes after an
+analysis, the review page warns that the evidence may be out of date.
+
+Review time is measured on the server, from the moment a card is first shown in the
+session to the moment the decision is saved. It is stored as unknown when that cannot be
+known or lasts more than four hours.
+
+**Test data is not study data.** Decisions made in the sandbox come from mock output and
+must never be mixed with real teacher reviews. To empty the plugin's tables in this
+sandbox only:
+
+```bash
+docker exec moodle_comp_mvp-db-1 psql -U moodle -d moodle -c \
+  "TRUNCATE m_local_compalign_review, m_local_compalign_evidence, m_local_compalign_sugg, m_local_compalign_analysis RESTART IDENTITY;"
+```
+
+(`m_` is this sandbox's table prefix. Do not run this on a site that holds real reviews.)
+
+### Run the tests
+
+```bash
+python scripts/12_validate_manual_annotations.py --mode final
+python -m pytest -q
+python -m compileall -q src scripts tests app service
+python scripts/ui_smoke_check.py
+```
+
+The syntax of the plugin is checked with the container's PHP:
+
+```bash
+cd moodle-plugin/compalign
+for f in $(find . -name '*.php'); do docker exec -i moodle_comp_mvp-webserver-1 php -l < "$f"; done
+```
+
+#### Moodle PHPUnit: the plugin's own tests
+
+The tests are in `moodle-plugin/compalign/tests/`: thirteen test classes and three fixture
+files. They were run for the first time on 4 October 2026 on Moodle 5.2.1+, PHP 8.3.32,
+PostgreSQL 16 and PHPUnit 11.5.55: **295 tests, 955 assertions, no failures, errors, skips or
+warnings.** The first run found four mistakes in the tests themselves, which were fixed
+without weakening any assertion. Tests added afterwards for the form, the review page, the
+dashboard and the settings found one redundant hidden field in the plugin, which was removed.
+To run them (about a minute):
+
+```bash
+cd ~/moodle-dev/moodle-docker && source ../moodle-env.sh
+docker exec -u root -w /var/www/html moodle_comp_mvp-webserver-1 \
+  php vendor/bin/phpunit --testsuite local_compalign_testsuite --testdox
+```
+
+Run PHPUnit as root, as Moodle Docker's own documentation does. Moodle's bootstrap needs the
+live data root writable and writes `phpunit.xml` into the Moodle root, and no single
+unprivileged user in the container can do both. Hand the generated file back to yourself
+afterwards: `docker exec -u root moodle_comp_mvp-webserver-1 chown 1000:1000 /var/www/html/phpunit.xml`.
+
+**The tests do not use the sandbox's data.** They use tables with the prefix `t_` (the site uses
+`m_`) and the data root `/var/www/phpunitdata` (the site uses `/var/www/moodledata`), in the same
+PostgreSQL database. Moodle's PHPUnit bootstrap refuses to start if the two prefixes or the two
+data roots are the same. This was checked row by row. Against a backup taken before PHPUnit was
+installed, the site's tables differed only by last-access times, two log rows and some sessions
+written by scripted page requests made before PHPUnit was initialised. Initialising PHPUnit and
+running the suite changed nothing in the site's tables.
+
+**One-time setup, done in this sandbox.** Skip it unless the sandbox is rebuilt.
+
+1. Composer is not in the web container. Install it with its official installer, checking the
+   installer against the hash that Composer publishes on a second host. `init.php` would
+   otherwise download an unverified development snapshot of Composer:
+
+   ```bash
+   docker exec -u 1000:1000 -e HOME=/tmp/composer-home moodle_comp_mvp-webserver-1 sh -c '
+     mkdir -p /tmp/composer-tool /tmp/composer-home && cd /tmp/composer-tool &&
+     curl -4 -sS --retry 5 --retry-all-errors -o installer.php https://getcomposer.org/installer &&
+     [ "$(curl -4 -sS --retry 5 --retry-all-errors https://composer.github.io/installer.sig)" = "$(php -r "echo hash_file(\"sha384\", \"installer.php\");")" ] &&
+     php installer.php --install-dir=/tmp/composer-tool --filename=composer.phar && rm installer.php'
+   ```
+
+2. Install the development dependencies from Moodle's own `composer.lock`. **Never run
+   `composer update`**: the lock file and `composer.json` must stay unchanged.
+
+   ```bash
+   docker exec -u 1000:1000 -e HOME=/tmp/composer-home -w /var/www/html moodle_comp_mvp-webserver-1 \
+     php -d memory_limit=-1 /tmp/composer-tool/composer.phar install --no-interaction
+   docker exec -u 1000:1000 moodle_comp_mvp-webserver-1 cp /tmp/composer-tool/composer.phar /var/www/html/composer.phar
+   ```
+
+   This creates `~/moodle-dev/moodle/vendor/` and the copy of `composer.phar`, both ignored by
+   Moodle's `.gitignore`. Running as uid 1000 keeps the files yours.
+3. Initialise PHPUnit. `--disable-composer` stops `init.php` from running Composer itself:
+
+   ```bash
+   docker exec -u root -w /var/www/html moodle_comp_mvp-webserver-1 \
+     php public/admin/tool/phpunit/cli/init.php --disable-composer
+   ```
+
+   It installs a full test Moodle in the `t_` tables and writes `phpunit.xml`.
+4. **After changing the plugin's database schema or version** (`db/install.xml`, `db/upgrade.php`,
+   `version.php`) run step 3 again, so the test tables match. Adding or editing test files needs
+   no new initialisation.
+
+**Side effects to know about.** With `vendor/` present Moodle loads the libraries it bundles
+(Guzzle, the PSR interfaces, Mustache, Slim, Monolog and others) from `vendor/` instead of
+`public/lib/`, at the versions pinned in the lock file, which are the bundled ones. The site was
+checked afterwards and works. To undo everything, drop the test site first, while `vendor/` still
+exists, then delete the generated files. The site's own tables are not touched:
+
+```bash
+docker exec -u root -w /var/www/html moodle_comp_mvp-webserver-1 php public/admin/tool/phpunit/cli/util.php --drop
+rm -rf ~/moodle-dev/moodle/vendor ~/moodle-dev/moodle/phpunit.xml ~/moodle-dev/moodle/composer.phar ~/moodle-dev/moodle/.phpunit.cache
+```
+
+### Browser verification
+
+A person has to look at the plugin in a browser: the scripted checks cannot see Moodle's theme.
+The exact checklist, with the commands to start the service and cron, is
+[docs/MOODLE_PLUGIN_BROWSER_CHECKLIST.md](docs/MOODLE_PLUGIN_BROWSER_CHECKLIST.md). **Browser
+verification is pending** until someone reports the result.
+
+### Release blockers
+
+**LICENSING / IP CONFIRMATION REQUIRED BEFORE PUBLIC PLUGIN DISTRIBUTION.** This is an
+administrative blocker, not a code one. The plugin's PHP files carry GPL v3 or later headers,
+which is Moodle's convention and is fine for development. The repository has no root LICENSE
+file on purpose. Until the ownership and licence of the plugin are confirmed, do not publish
+it to the Moodle Plugins Directory or to Packagist, do not build a public release archive, and do
+not add a repository-wide licence. (A private package for the private pilot is allowed; see below.)
+
+### Private teacher pilot (draft)
+
+`deploy/pilot/` holds Docker Compose files and scripts for a private pilot of the plugin with seven
+named teachers on a server: Moodle, the plugin, the alignment service, one database for Moodle only,
+and the host's nginx for HTTPS. Start with [docs/VPS_DEPLOYMENT_GUIDE.md](docs/VPS_DEPLOYMENT_GUIDE.md);
+the other documents are [docs/PILOT_OPERATIONS_RUNBOOK.md](docs/PILOT_OPERATIONS_RUNBOOK.md),
+[docs/TEACHER_PILOT_GUIDE.md](docs/TEACHER_PILOT_GUIDE.md),
+[docs/PLUGIN_ADMIN_GUIDE.md](docs/PLUGIN_ADMIN_GUIDE.md),
+[docs/PLUGIN_PACKAGING_GUIDE.md](docs/PLUGIN_PACKAGING_GUIDE.md) and the gates in
+[docs/TEACHER_PILOT_CHECKLIST.md](docs/TEACHER_PILOT_CHECKLIST.md). **Status: drafted and tried on a
+development machine only.** It has not been run on a server, the browser checklist above is still
+pending, no teacher has used it and no live model has been called through it. Write-back stays off.
+Nothing in it is a secret, and nothing in it is a release.
