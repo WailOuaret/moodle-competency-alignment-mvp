@@ -7,11 +7,24 @@ mutate live experimental files.
 from __future__ import annotations
 
 from pathlib import Path
+import hashlib
 
 from moodle_competency.reproducibility import file_sha256
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _matches_frozen_sha256(path: Path, expected: str) -> bool:
+    if file_sha256(path) == expected:
+        return True
+    raw = path.read_bytes()
+    # Clean clones on Windows with core.autocrlf=true may convert LF to CRLF.
+    if b"\r\n" in raw:
+        lf_hash = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+        return lf_hash == expected
+    crlf_hash = hashlib.sha256(raw.replace(b"\n", b"\r\n")).hexdigest()
+    return crlf_hash == expected
 
 PROTECTED_SHA256 = {
     "data/processed/resources.jsonl": (
@@ -51,4 +64,4 @@ def test_protected_core_artefacts_keep_measured_hashes() -> None:
     for relative, expected in PROTECTED_SHA256.items():
         path = PROJECT_ROOT / relative
         assert path.exists(), relative
-        assert file_sha256(path) == expected, relative
+        assert _matches_frozen_sha256(path, expected), relative
