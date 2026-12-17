@@ -10,6 +10,7 @@ import copy
 import hashlib
 import json
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
@@ -223,6 +224,10 @@ class OllamaRuntimeBackend:
         model: str | None = None,
         client: Any | None = None,
         probe: Callable[[], list[str]] | None = None,
+        timeout_seconds: float | None = None,
+        maximum_attempts: int | None = None,
+        deadline_seconds: float | None = None,
+        keep_alive: str | None = None,
     ) -> None:
         self.model = (
             model
@@ -230,6 +235,27 @@ class OllamaRuntimeBackend:
         ).strip() or DEFAULT_OLLAMA_MODEL
         self._client = client
         self._probe = probe
+        # None keeps the historical client defaults (research scripts); the service passes explicit values.
+        self._timeout_seconds = timeout_seconds
+        self._maximum_attempts = maximum_attempts
+        self._deadline = (time.monotonic() + deadline_seconds) if deadline_seconds else None
+        self._keep_alive = keep_alive
+
+    def _client_options(self) -> dict[str, Any]:
+        options: dict[str, Any] = {}
+        timeout = self._timeout_seconds
+        if self._deadline is not None:
+            remaining = self._deadline - time.monotonic()
+            if remaining < 5:
+                raise BackendUnavailableError("Analysis deadline exceeded.")
+            timeout = min(timeout, remaining) if timeout else remaining
+        if timeout:
+            options["timeout"] = float(timeout)
+        if self._maximum_attempts:
+            options["maximum_attempts"] = int(self._maximum_attempts)
+        if self._keep_alive:
+            options["keep_alive"] = self._keep_alive
+        return options
 
     def is_available(self) -> tuple[bool, str]:
         if self._client is not None:
@@ -274,7 +300,7 @@ class OllamaRuntimeBackend:
         owns_client = False
 
         if client is None:
-            client = OllamaAlignmentClient(model=self.model)
+            client = OllamaAlignmentClient(model=self.model, **self._client_options())
             owns_client = True
 
         try:
@@ -319,6 +345,7 @@ def create_runtime_backend(
     *,
     model: str | None = None,
     client: Any | None = None,
+    **ollama_options: Any,
 ) -> AlignmentBackend:
     name = str(backend or "").strip().casefold()
 
@@ -326,7 +353,7 @@ def create_runtime_backend(
         return GeminiRuntimeBackend(model=model, client=client)
 
     if name == "ollama":
-        return OllamaRuntimeBackend(model=model, client=client)
+        return OllamaRuntimeBackend(model=model, client=client, **ollama_options)
 
     if name == "mock":
         raise RuntimeAnalysisError(
@@ -660,6 +687,7 @@ def analyze_runtime_resource(
     project_root: Path | None = None,
     progress: ProgressCallback | None = None,
     reconciled_view: bool = True,
+    top_k: int = RETRIEVAL_TOP_K,
 ) -> dict[str, Any]:
     """Run the evaluated pipeline on one runtime resource.
 
@@ -668,6 +696,8 @@ def analyze_runtime_resource(
     """
 
     root = Path(project_root or PROJECT_ROOT)
+    if type(top_k) is not int or top_k not in (5, 10):
+        raise ValueError("top_k must be one of the versioned profiles: 5 or 10")
     resolved_paths = ensure_runtime_dirs(paths or runtime_paths(root))
     catalogue = list(competencies or load_competencies())
 
@@ -702,7 +732,7 @@ def analyze_runtime_resource(
     candidate_sets = retrieve_candidates(
         fragments=fragments,
         competencies=catalogue,
-        top_k=RETRIEVAL_TOP_K,
+        top_k=top_k,
     )
     lookup = build_competency_lookup(catalogue)
     tasks = [
@@ -725,6 +755,17 @@ def analyze_runtime_resource(
             "model": adapter.model,
             "temperature": adapter.temperature,
             "prompt_version": adapter.prompt_version,
+            # Exact task content is needed to independently reconstruct what
+            # the runtime predictor saw when an evidence anchor is persisted.
+            "predictor_input": {
+                key: task[key] for key in (
+                    "task_id", "fragment_id", "resource_id", "resource_type",
+                    "fragment_type", "course_id", "course_shortname",
+                    "course_module_id", "activity_id", "activity_name", "title",
+                    "fragment_text", "allowed_idnumbers", "candidates",
+                    "instructions", "output_contract", "prompt", "task_version",
+                ) if key in task
+            },
         }
 
         try:
@@ -831,7 +872,7 @@ def analyze_runtime_resource(
         "model": adapter.model,
         "temperature": adapter.temperature,
         "prompt_version": adapter.prompt_version,
-        "candidate_count": RETRIEVAL_TOP_K,
+        "candidate_count": top_k,
         "max_selections": MAX_SELECTIONS,
         "analysis_timestamp": timestamp,
         "fragment_count": len(fragments),
@@ -889,14 +930,15 @@ def analyze_runtime_resource(
         ),
         "retrieval_configuration": {
             "method": "bm25",
-            "top_k": RETRIEVAL_TOP_K,
+            "top_k": top_k,
         },
+        "top_k_candidate_lists": top5_lists,
         "top5_candidate_lists": top5_lists,
         "backend": adapter.backend_name,
         "model": adapter.model,
         "temperature": adapter.temperature,
         "prompt_version": adapter.prompt_version,
-        "candidate_count": RETRIEVAL_TOP_K,
+        "candidate_count": top_k,
         "max_selections": MAX_SELECTIONS,
         "raw_response_references": [
             f"data/runtime/model_responses/{analysis_id}_raw.jsonl"

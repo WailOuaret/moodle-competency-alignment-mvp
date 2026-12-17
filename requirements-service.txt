@@ -1,0 +1,25 @@
+# Python alignment service (service/). Install on top of the research requirements:
+#
+#   pip install -r requirements.txt -r requirements-service.txt
+#
+# Kept separate so the research environment does not depend on a web stack.
+# Lower bounds are the versions the service was tested with.
+fastapi>=0.142,<1
+uvicorn>=0.53,<1
+
+# HTTP client used by the FastAPI/Starlette TestClient. Tests only, not run time:
+# nothing in service/ or tests/ imports it directly.
+#
+# httpx2 is the maintained successor of httpx (same author, published by Pydantic
+# Services from https://github.com/pydantic/httpx2). It is not a look-alike package:
+# Starlette 1.6 lists it in its own "full" extra, and its TestClient prefers it and
+# emits a deprecation warning when it falls back to httpx. Plain httpx (already
+# installed for google-genai) still works, with that warning.
+httpx2>=2.13,<3
+
+# Document extractors. They read Office Open XML and PDF text. They do not
+# execute macros, follow links, or run OCR.
+# pypdf: BSD-3-Clause. python-docx: MIT. python-pptx: MIT.
+pypdf>=5.4,<6
+python-docx>=1.1.2,<2
+python-pptx>=1.0.2,<2

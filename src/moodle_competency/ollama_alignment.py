@@ -119,26 +119,60 @@ def parse_usage(response_data: Mapping[str, Any]) -> OllamaUsage:
     )
 
 
+def _wsl_windows_host_gateway() -> str | None:
+    """Return Windows host IP from WSL default route, if detectable."""
+    try:
+        if not Path("/proc/version").is_file():
+            return None
+        version = Path("/proc/version").read_text(encoding="utf-8", errors="ignore").lower()
+        if "microsoft" not in version and "wsl" not in version:
+            return None
+        import subprocess
+
+        out = subprocess.check_output(
+            ["ip", "route", "show", "default"],
+            text=True,
+            timeout=2,
+        )
+        for token in out.split():
+            # default via <ip> ...
+            if token.count(".") == 3:
+                # first IPv4 after 'via' is preferred; accept first dotted token
+                # refine: find token after 'via'
+                break
+        parts = out.split()
+        if "via" in parts:
+            ip = parts[parts.index("via") + 1]
+            if ip.count(".") == 3:
+                return ip
+    except Exception:
+        return None
+    return None
+
+
 def default_ollama_host() -> str:
-    return os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434").strip().rstrip(
-        "/"
-    ) or "http://127.0.0.1:11434"
+    configured = os.getenv("OLLAMA_HOST", "").strip().rstrip("/")
+    if configured:
+        return configured
+    gateway = _wsl_windows_host_gateway()
+    if gateway:
+        return f"http://{gateway}:11434"
+    return "http://127.0.0.1:11434"
 
 
 def default_ollama_model() -> str:
-    return os.getenv("OLLAMA_MODEL", "mistral:latest").strip() or (
-        "mistral:latest"
-    )
+    return os.getenv("OLLAMA_MODEL", "qwen3.5:4b").strip() or "qwen3.5:4b"
 
 
 def _windows_temp_dir() -> Path | None:
-    preferred = Path("/mnt/c/Users/wailo/AppData/Local/Temp")
-
-    try:
-        if preferred.is_dir():
-            return preferred
-    except OSError:
-        pass
+    configured = os.getenv("AARECO_WSL_TEMP_DIR", "").strip()
+    if configured:
+        preferred = Path(configured)
+        try:
+            if preferred.is_dir():
+                return preferred
+        except OSError:
+            pass
 
     users = Path("/mnt/c/Users")
 
@@ -190,6 +224,9 @@ class OllamaAlignmentClient:
         maximum_attempts: int = 6,
         session: requests.Session | None = None,
         allow_windows_curl_fallback: bool = True,
+        seed: int | None = None,
+        temperature: float = 0.0,
+        keep_alive: str | None = None,
     ) -> None:
         if maximum_attempts <= 0:
             raise ValueError("maximum_attempts must be positive.")
@@ -203,6 +240,20 @@ class OllamaAlignmentClient:
         self.allow_windows_curl_fallback = allow_windows_curl_fallback
         self.last_http_retries = 0
         self.last_transport = "requests"
+        # Optional inference seed forwarded into /api/chat options when set.
+        # Not assumed to guarantee bit-identical reproducibility across hardware.
+        env_seed = os.getenv("OLLAMA_SEED", "").strip()
+        if seed is not None:
+            self.seed = int(seed)
+        elif env_seed:
+            self.seed = int(env_seed)
+        else:
+            self.seed = None
+        self.temperature = float(temperature)
+        # Optional Ollama keep_alive; None leaves the request body exactly as before (research wires unchanged).
+        self.keep_alive = keep_alive
+        self.last_request_body: dict[str, Any] | None = None
+        self.last_request_body_sha256: str | None = None
 
         parsed = urlparse(self.host)
 
@@ -282,6 +333,12 @@ class OllamaAlignmentClient:
         fragment_id = str(task.get("fragment_id", "")).strip()
         prompt = build_request_prompt(task)
         schema = build_response_schema(task)
+        options: dict[str, Any] = {
+            "temperature": self.temperature,
+            "num_predict": 2048,
+        }
+        if self.seed is not None:
+            options["seed"] = int(self.seed)
         request_body = {
             "model": self.model,
             "messages": [
@@ -292,11 +349,22 @@ class OllamaAlignmentClient:
             ],
             "stream": False,
             "format": schema,
-            "options": {
-                "temperature": 0,
-                "num_predict": 2048,
-            },
+            "options": options,
         }
+        if self.keep_alive is not None:
+            request_body["keep_alive"] = self.keep_alive
+        # Qwen3.5 thinking mode can emit empty content under structured format.
+        # Documented model-specific setting (not a semantic prompt change).
+        if "qwen" in str(self.model).lower():
+            request_body["think"] = False
+
+        import hashlib
+
+        body_bytes = json.dumps(request_body, sort_keys=True, ensure_ascii=False).encode(
+            "utf-8"
+        )
+        self.last_request_body = request_body
+        self.last_request_body_sha256 = hashlib.sha256(body_bytes).hexdigest()
 
         last_error = ""
         self.last_http_retries = 0
@@ -401,7 +469,14 @@ class OllamaAlignmentClient:
                 payload=parsed,
             )
         except requests.RequestException as error:
-            if not self.allow_windows_curl_fallback or not WINDOWS_CURL.exists():
+            try:
+                curl_available = (
+                    self.allow_windows_curl_fallback and WINDOWS_CURL.exists()
+                )
+            except OSError:
+                # WSL /mnt/c may be unavailable; do not mask the Ollama error.
+                curl_available = False
+            if not curl_available:
                 raise OllamaAlignmentError(
                     f"Cannot reach Ollama at {self.host}: {error}"
                 ) from error

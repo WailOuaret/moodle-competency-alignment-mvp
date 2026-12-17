@@ -1,15 +1,20 @@
 # ---------------------------------------------------------------------------
-# Secrets — never commit
+# Secrets and local credentials — never commit
 # ---------------------------------------------------------------------------
 .env
 .env.*
 !.env.example
-
-# Contains a Moodle userprivateaccesskey
+**/maintenance_key*.private.txt
+*.private.*
+*.private/
+*.pem
+*.key
 reports/site_info.json
+teacher_credentials*.csv
+*.credentials.csv
 
 # ---------------------------------------------------------------------------
-# Environments, caches, editors
+# Python environments, caches, and IDE settings
 # ---------------------------------------------------------------------------
 .venv/
 venv/
@@ -22,83 +27,131 @@ __pycache__/
 node_modules/
 .vscode/
 .idea/
+.cursor/
+.cache/
 .DS_Store
 Thumbs.db
 
 # ---------------------------------------------------------------------------
-# Archives and build output
+# Archives, model weights, and build outputs
 # ---------------------------------------------------------------------------
-# Release archives belong in GitHub Releases, not in the tree.
 *.zip
 *.tar.gz
 *.tgz
 *.mbz
-!*.zip.sha256
-
-# dist/ is a generated duplicate of the tree plus release archives.
+*.safetensors
+*.onnx
+*.joblib
+**/pytorch_model.bin
 dist/
 build/
 *.egg-info/
 
 # ---------------------------------------------------------------------------
-# Private / raw Moodle data
+# Logs, databases, and runtime state
 # ---------------------------------------------------------------------------
-# Raw API and SQL dumps may carry private Moodle fields.
-data/raw/
-
-# Logs
-reports/logs/
 *.log
+*.sqlite
+*.sqlite3
+*.pid
+wget-log
+wget-log.*
+tmp/
+temp/
+runs/
+reports/logs/
 
-# External reference repository, not part of this project.
-# Obtain it separately. Do not redistribute it from this repository.
+# ---------------------------------------------------------------------------
+# Private Moodle data, external raw corpora, and runtime outputs
+# ---------------------------------------------------------------------------
+data/raw/
 data/source/
-
-# Local copies of test review rows. Not validation and not for publication.
 data/private/
-
-# Superseded working copies
 data/gold/manual_fragment_annotations_before_reset.csv
+data/gold/annotation_backups/
 data/reviews/teacher_reviews_before_fix_20260918.csv
+data/reviews/evidence_review_backups/
+data/reviews/corpus_teacher_review_backups/
 data/interim/gemini_pilot_manifest.json
 data/interim/gemini_pilot_raw.json
 data/interim/gemini_pilot_response.jsonl
 data/interim/gemini_pilot_validated.jsonl
-
-# Runtime demo manifests, not the frozen experiment
 data/runtime/manifests/*.json
-
-# Local safety backups — superseded by the files they back up
-backups/
-data/gold/annotation_backups/
-data/reviews/evidence_review_backups/
-data/reviews/corpus_teacher_review_backups/
-
-# Runtime application output — not part of the reported experiment
 data/runtime/uploads/
 data/runtime/resources/
 data/runtime/fragments/
 data/runtime/retrieval/
 data/runtime/model_responses/
 data/runtime/analyses/
+backups/
 
 # ---------------------------------------------------------------------------
-# Local supervision material. Kept on disk, not part of the public tree.
+# Private teacher pilot deployment state
 # ---------------------------------------------------------------------------
-archive/
-FINAL_DELIVERY/
+private/
+deploy/pilot/private/
+deploy/pilot/backups/
+deploy/pilot/logs/
+deploy/pilot/releases/
+deploy/pilot/PILOT_RECORD.json
+
+# ---------------------------------------------------------------------------
+# Local-only research campaigns, private evidence, manuscripts, and working notes
+# Kept safely on disk; excluded from the public GitHub repository.
+# ---------------------------------------------------------------------------
+/research/
+/evidence/
+/archive/
+/FINAL_DELIVERY/
 FINAL_PACKAGE_CONTENTS.md
+/supervisor_handoff/
+/prombts/
+/paper/
+/paper_drafts/
+/benchmarks/
+/datasets/
+/figures/
+/models/
+/third_party/
+/meeting/
+/presentations/
+/presentation/
+/utc_forms/
+
+# Local-only administrative / AI-session notes
+PROJECT_STATUS.md
+RESEARCH_PROGRESS.md
+REPOSITORY_STRUCTURE.md
+CHANGELOG.md
+docs/COMMIT_PLAN.md
+docs/CURRENT_PROJECT_STATE.md
+docs/SUPERVISOR_HANDOFF.md
+docs/SUPERVISOR_SUMMARY.md
+docs/WINDOWS_RUNTIME.md
+docs/campaign_specs/
+docs/status/
 docs/handoff/
 docs/internal/
 docs/meeting/
 docs/SUPERVISOR_DEMO.md
 docs/TEACHER_DEMO_GUIDE.md
-meeting/
-presentations/
-presentation/
-paper_drafts/
-utc_forms/
 
+# Local package and handoff builders
+scripts/build_final_package_zip.py
+scripts/build_handoff_zip.py
+scripts/collect_handoff_facts.py
+tests/test_handoff_facts.py
+
+# Narrative reports stay local; measured metrics, tables, and figures remain tracked
+reports/*
+!reports/metrics/
+!reports/tables/
+!reports/figures/
+!reports/reproducibility_manifest.json
+!reports/live_gemini_verification.json
+!reports/multi_resource_live_gemini_verification.json
+
+# LaTeX build artifacts
 *.aux
 *.bbl
 *.blg
@@ -107,34 +160,3 @@ utc_forms/
 *.out
 *.synctex.gz
 *.toc
-
-tmp/
-temp/
-.cache/
-
-# Package and handoff builders. The evaluation scripts stay tracked.
-scripts/build_final_package_zip.py
-scripts/build_handoff_zip.py
-scripts/collect_handoff_facts.py
-tests/test_handoff_facts.py
-
-# Narrative reports stay local. Measured metrics, tables, and figures
-# remain available for reproduction.
-reports/*
-!reports/metrics/
-!reports/tables/
-!reports/figures/
-!reports/reproducibility_manifest.json
-
-# ---------------------------------------------------------------------------
-# Deliberately NOT ignored — required for reproducibility
-# ---------------------------------------------------------------------------
-#   data/processed/          normalised corpus, fragments, competencies
-#   data/interim/            BM25 candidates, model tasks, model responses
-#   data/gold/               human-reviewed reference annotations
-#   data/reviews/evidence_review.csv
-#   data/studies/            evidence-usefulness pilot design
-#   data/experiments/        post-hoc and optional experiment outputs
-#   reports/metrics/         measured results
-#   reports/tables/          result tables
-#   reports/figures/         figures

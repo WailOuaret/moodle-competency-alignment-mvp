@@ -161,6 +161,18 @@ def build_request_prompt(
             "The alignment task contains an empty prompt."
         )
 
+    # Research-only extract stage: do not invite global abstention / re-selection.
+    if bool(task.get("research_extract_only")):
+        return (
+            original_prompt
+            + "\n\nEXTRACT-ONLY REMINDERS:\n"
+            + "- Do not re-select or re-rank competencies.\n"
+            + "- Do not prefer global abstention; mark each fixed ID found or not found.\n"
+            + "- Never invent evidence quotes.\n"
+            + "- Copy evidence exactly, including capitalization and punctuation.\n"
+            + "- Never output placeholder example IDs.\n"
+        )
+
     return (
         original_prompt
         + "\n\nFINAL DECISION REMINDERS:\n"
