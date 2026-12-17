@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
+import sys
 from pathlib import Path
 
-import scaling_checks
 from moodle_competency.reproducibility import file_sha256
 from moodle_competency.resource_contract import validate_competency_record
 from moodle_competency.runtime_storage import FROZEN_RELATIVE_PATHS
@@ -13,10 +14,23 @@ from tests.test_core_result_regression import PROTECTED_SHA256
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SCALING_CHECKS_PATH = PROJECT_ROOT / "scripts" / "scaling_checks.py"
+
+
+def _load_scaling_checks():
+    spec = importlib.util.spec_from_file_location("scaling_checks", SCALING_CHECKS_PATH)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules["scaling_checks"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+scaling_checks = _load_scaling_checks()
 
 
 def test_scaling_script_does_not_import_gemini_or_network_clients() -> None:
-    source = (PROJECT_ROOT / "scaling_checks.py").read_text(encoding="utf-8")
+    source = (SCALING_CHECKS_PATH).read_text(encoding="utf-8")
     tree = ast.parse(source)
     imported: set[str] = set()
 
@@ -40,7 +54,7 @@ def test_scaling_script_does_not_import_gemini_or_network_clients() -> None:
 
 
 def test_scaling_output_path_is_not_a_frozen_artefact() -> None:
-    output = PROJECT_ROOT / scaling_checks.OUTPUT_NAME
+    output = PROJECT_ROOT / scaling_checks.OUTPUT_RELATIVE_PATH
     frozen = {(PROJECT_ROOT / relative).resolve() for relative in FROZEN_RELATIVE_PATHS}
     frozen.update((PROJECT_ROOT / relative).resolve() for relative in PROTECTED_SHA256)
     assert output.resolve() not in frozen

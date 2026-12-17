@@ -50,7 +50,7 @@ def test_runtime_manifest_and_no_secrets(tmp_path: Path) -> None:
     )
 
     assert written["manifest"].exists()
-    assert "data/runtime/manifests" in str(written["manifest"])
+    assert "data/runtime/manifests" in written["manifest"].as_posix()
     assert_no_secrets(manifest)
 
 
