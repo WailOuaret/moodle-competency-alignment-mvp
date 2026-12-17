@@ -1,0 +1,7 @@
+dataset,split_scope,arm,method,items,tp,fp,fn,precision,recall,micro_f1,notes
+UTC417,internal_dev_grouped_oof_23groups,B-LBG-C,matched_baseline,417,269,449,76,0.37465181,0.77971014,0.50611477,Unfiltered matched parent proposals
+UTC417,internal_dev_grouped_oof_23groups,B-LBG-C,historical_legacy_f2,417,255,225,90,0.53125000,0.73913043,0.61818182,Legacy rank/score join defect preserved for auditability only; not corrected F2
+UTC417,internal_dev_grouped_oof_23groups,B-LBG-C,corrected_keyed_f2,417,259,255,86,0.50389105,0.75072464,0.60302678,Corrected ID-keyed F2 (AARECO_F2_SCORE_BY_COMPETENCY_ID_V1; threshold 0.40)
+UTC417,internal_dev_grouped_oof_23groups,B-EF,matched_baseline,417,247,440,98,0.35953421,0.71594203,0.47868217,Unfiltered matched parent proposals
+UTC417,internal_dev_grouped_oof_23groups,B-EF,historical_legacy_f2,417,231,243,114,0.48734177,0.66956522,0.56410256,Legacy rank/score join defect preserved for auditability only
+UTC417,internal_dev_grouped_oof_23groups,B-EF,corrected_keyed_f2,417,236,275,109,0.46183953,0.68405797,0.55140187,Corrected ID-keyed F2 (threshold 0.40)

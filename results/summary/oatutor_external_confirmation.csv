@@ -1,0 +1,11 @@
+panel,items,lesson_clusters,arm,decoder,tp,fp,fn,precision,recall,micro_f1,accepted_per_item,exact_set,notes
+OATutor_Elementary_Algebra,200,71,B4_LBG_BM25_LLM,strict,121,124,84,0.494,0.590,0.5378,1.23,0.360,Registered lexical shortlist + qwen3.5:4b
+OATutor_Elementary_Algebra,200,71,B5_BGE_CLS_LLM,strict,125,125,80,0.500,0.610,0.5495,1.25,0.305,Registered dense shortlist + qwen3.5:4b
+OATutor_Elementary_Algebra,200,71,B6_B5_plus_frozen_F2,strict,124,88,81,0.585,0.605,0.5947,1.06,0.375,Primary B6-B5 = +0.0453 [+0.0253, +0.0672] p<0.001
+OATutor_Elementary_Algebra,200,71,B6_B5_plus_frozen_F2,partial_sensitivity,,,,,,,0.6484,,,Predeclared sensitivity; not re-promoted
+OATutor_Elementary_Algebra,200,71,E5_top1_no_LLM,retrieval_top1,,,,,,,0.6420,1.00,,Best one-ID retrieval rule (no textual evidence)
+OATutor_Intro_Statistics,150,59,B4_LBG_BM25_LLM,strict,59,89,110,0.399,0.349,0.3722,0.99,0.233,Registered lexical shortlist + qwen3.5:4b
+OATutor_Intro_Statistics,150,59,B5_BGE_CLS_LLM,strict,51,157,118,0.245,0.302,0.2706,1.39,0.053,Dense shortlist significantly worse than B4 (-0.1017)
+OATutor_Intro_Statistics,150,59,B6_B5_plus_frozen_F2,strict,48,86,121,0.358,0.284,0.3168,0.89,0.120,Primary B6-B5 = +0.0463 [+0.0225, +0.0688] p<0.001
+OATutor_Intro_Statistics,150,59,B4_LBG_BM25_LLM,partial_sensitivity,,,,,,,0.4036,,,Predeclared sensitivity; not re-promoted
+OATutor_Intro_Statistics,150,59,TFIDF_top1_no_LLM,retrieval_top1,,,,,,,0.4201,1.00,,Best one-ID retrieval rule (no textual evidence)

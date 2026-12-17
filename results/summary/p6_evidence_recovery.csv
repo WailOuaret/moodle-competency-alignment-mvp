@@ -1,0 +1,5 @@
+cohort,fragments,authorized_links,arm,evidenced_authorized_links,previously_valid_lost,missing_recovered,unauthorized_additions,llm_calls,notes
+UTC_P6_locked,76,101,J_joint_no_lock,,,,11,76,Re-selects (Jaccard 0.23 vs authorized set); accepts 11 unauthorized links
+UTC_P6_locked,76,101,J_L_joint_plus_lock,28,36,4,0,76,Post-hoc lock blocks additions but cannot restore 36 silently dropped links
+UTC_P6_locked,76,101,T_full_locked_extraction,63,13,16,0,76,Locked Stage-2 full re-extraction
+UTC_P6_locked,76,101,R_targeted_refresh_missing_only,78,0,18,0,38,Preserves all valid evidence and recovers 18 at half the calls; R - J_L F1 = +0.133 [+0.027, +0.251]

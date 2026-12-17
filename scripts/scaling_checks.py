@@ -36,6 +36,9 @@ from moodle_competency.runtime_storage import (
 
 
 OUTPUT_NAME = "scaling_results.json"
+# Resolved from the repository, never from the current working directory.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+OUTPUT_RELATIVE_PATH = Path("results") / OUTPUT_NAME
 FRAMEWORK_SHORTNAME = "UTC GI"
 RECALL_KS = (1, 3, 5, 10)
 MRR_K = 5
@@ -811,7 +814,8 @@ def run_checks(project_root: Path) -> dict[str, Any]:
 
 
 def write_results(project_root: Path, payload: Mapping[str, Any]) -> Path:
-    destination = project_root / OUTPUT_NAME
+    destination = project_root / OUTPUT_RELATIVE_PATH
+    destination.parent.mkdir(parents=True, exist_ok=True)
     assert_not_frozen_write(destination, project_root)
     text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     temporary = destination.with_suffix(".json.tmp")
@@ -825,8 +829,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "--project-root",
         type=Path,
-        default=Path("."),
-        help="Repository root containing data/ and src/.",
+        default=PROJECT_ROOT,
+        help="Repository root containing data/ and src/ (default: this repository).",
     )
     args = parser.parse_args(argv)
     project_root = args.project_root.resolve()
