@@ -54,10 +54,11 @@ Learning Resource (Moodle / Local File)
 | `moodle-plugin/compalign/` | Moodle 5.2+ plugin (`local_compalign`) providing resource extraction, asynchronous analysis management, teacher review UI, staleness checks, and writeback guards. |
 | `deploy/pilot/` | Docker Compose stack, Nginx templates, and provisioning scripts for an isolated Moodle + alignment service pilot. |
 | `scripts/` | Numbered MVP pipeline scripts (`01_`–`35_`), frozen-data verifier (`verify_frozen.py`), Ollama readiness check, and deterministic scaling checks (`scaling_checks.py`). |
-| `experiments/` | Experimental protocols, frozen model configurations, dataset acquisition/licensing notes, and reproduction commands by research question. |
+| `experiments/` | Portable December 13 experimental scripts (`joint_generation/`, `two_stage_generation/`, `evidence_recovery/`, `f2_filtering/`, `external_validation/`, `evaluation/`), verbatim scientific prompts (`prompts/`), configurations (`configs/`), and Linux GPU runner (`run_all.sh`). |
+| `artifacts/f2/` | Frozen corrected ID-keyed F2 precision filter (`AARECO_F2_SCORE_BY_COMPETENCY_ID_V1.json`, SHA-256 `cd1f9465...`) and model lock metadata. |
 | `results/` | Curated public-safe aggregate result tables (`results/summary/`) and benchmark figures (`results/figures/benchmarks/`). |
 | `configs/` | Selected competency framework IDs and configuration lists. |
-| `data/` | Tracked MVP corpus fixtures, gold reference subset, and templates required for deterministic regression checks (`verify_frozen.py`). Private corpora are excluded. |
+| `data/` | Tracked MVP corpus fixtures, OATutor CC BY 4.0 panels & archived predictions (`data/splits/`), non-text UTC417/P6 split locks, and acquisition scripts (`data/acquisition/`). Restricted UTC text is excluded from public GitHub. |
 | `tests/` | Unit, service, maintenance, and research-contract test suites (`pytest`). |
 | `docs/` | Technical architecture guides, deployment runbooks, and `docs/RESEARCH_STATUS.md`. |
 | `app.py`, `app/`, `pages/` | Local Streamlit interface for inspecting corpus fragments, evidence, and teacher reviews. |
@@ -189,32 +190,28 @@ for item in response.json()["suggestions"]:
 
 ## Reproducing Experiments
 
-See `experiments/README.md` for full dataset acquisition rules, random seeds, and frozen configurations.
+See [`experiments/README.md`](experiments/README.md) for the complete Table 3–6 mapping, Linux GPU server setup, and instructions for evaluating additional LLMs (Ollama or OpenAI-compatible vLLM/TGI).
 
 ```bash
-# 1. Run all unit, service, maintenance, and research-contract tests
+# 1. Mode A — Archived-result reproduction (Tables 3–6, no LLM inference):
+#    Verifies the frozen F2 SHA-256, parity checks, and all 3 OATutor panels (Table 5).
+#    Automatically reproduces UTC417 (Tables 3a, 3b, 4) and P6 (Table 3c) when
+#    authorized data/utc417/ and data/evidence_recovery/ are present (supervisor ZIP).
+python3 experiments/evaluation/reproduce_tables.py --out-dir results/reproduced_dec13 --retrain-full-dev
+
+# 2. Mode B — Full experimental reproduction (default qwen3.5:4b or pluggable --model):
+bash experiments/run_all.sh --mode full --model qwen3.5:4b --backend ollama --device cuda
+
+# 3. Verify frozen F2 model artifact & parity tests:
+python3 experiments/f2_filtering/train_and_eval_f2.py --verify-artifact
+pytest tests/research/test_f2_artifact_parity.py tests/research/test_f2_rank_features.py tests/research/test_f2_runtime.py tests/research/test_lock_contract.py -v
+
+# 4. Run full repository test suite & deterministic MVP checks:
 pytest -q
-
-# 2. Verify frozen MVP regression checks and deterministic scaling checks
-pytest tests/test_verify_frozen.py tests/test_core_result_regression.py
 python scripts/scaling_checks.py
-
-# 3. Reproduce MVP BM25 retrieval and evaluation
-python scripts/06_retrieve_bm25_candidates.py
-python scripts/15_evaluate_bm25.py
-
-# 4. Reproduce constrained local Ollama alignment and resource-level evaluation
-python scripts/07_build_llm_tasks.py
-python scripts/29_run_ollama_constrained.py
-python scripts/30_evaluate_ollama_constrained.py
-python scripts/22_evaluate_resource_level.py
-python scripts/23_run_graph_checks.py
-
-# 5. Verify corrected F2 runtime invariants and Stage-2 lock contracts
-pytest tests/research/test_f2_rank_features.py tests/research/test_f2_runtime.py tests/research/test_lock_contract.py
 ```
 
-Experiments on restricted institutional corpora (UTC417) and external courses (OATutor, DBE-KT22) require acquiring those datasets separately under their respective licenses as documented in `experiments/README.md`.
+*Data boundary note*: This public GitHub repository contains all shareable code, verbatim experimental prompts, the frozen F2 JSON artifact (`artifacts/f2/`), non-text split locks (`data/splits/`), and CC BY 4.0 OATutor panels. Restricted institutional UTC educational text and annotations (`data/utc417/`, `data/evidence_recovery/`) are excluded from public GitHub and must be obtained through the authorized supervisor package (`AARECO_Experimental_Reproduction_Dec13.zip`).
 
 ---
 

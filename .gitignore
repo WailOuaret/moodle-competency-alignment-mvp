@@ -67,6 +67,10 @@ reports/logs/
 data/raw/
 data/source/
 data/private/
+data/utc417/
+data/evidence_recovery/
+results/reproduced_*/
+results/run_*/
 data/gold/manual_fragment_annotations_before_reset.csv
 data/gold/annotation_backups/
 data/reviews/teacher_reviews_before_fix_20260918.csv
