@@ -1,0 +1,201 @@
+{"competency_id": "add_and_subtract_decimals", "definition": "add and subtract decimals", "description": "", "label": "add and subtract decimals"}
+{"competency_id": "add_and_subtract_higher_roots", "definition": "add and subtract higher roots", "description": "", "label": "add and subtract higher roots"}
+{"competency_id": "add_and_subtract_like_square_roots", "definition": "add and subtract like square roots", "description": "", "label": "add and subtract like square roots"}
+{"competency_id": "add_and_subtract_monomials", "definition": "add and subtract monomials", "description": "", "label": "add and subtract monomials"}
+{"competency_id": "add_and_subtract_polynomials", "definition": "add and subtract polynomials", "description": "", "label": "add and subtract polynomials"}
+{"competency_id": "add_integers", "definition": "add integers", "description": "", "label": "add integers"}
+{"competency_id": "add_or_subtract_decimals.", "definition": "add or subtract decimals.", "description": "", "label": "add or subtract decimals."}
+{"competency_id": "add_or_subtract_fractions_with_a_common_denominator", "definition": "add or subtract fractions with a common denominator", "description": "", "label": "add or subtract fractions with a common denominator"}
+{"competency_id": "add_or_subtract_fractions_with_different_denominators", "definition": "add or subtract fractions with different denominators", "description": "", "label": "add or subtract fractions with different denominators"}
+{"competency_id": "add_rational_expressions_with_a_common_denominator", "definition": "add rational expressions with a common denominator", "description": "", "label": "add rational expressions with a common denominator"}
+{"competency_id": "add_rational_expressions_with_different_denominators", "definition": "add rational expressions with different denominators", "description": "", "label": "add rational expressions with different denominators"}
+{"competency_id": "and_percents", "definition": "and percents", "description": "", "label": "and percents"}
+{"competency_id": "and_real_numbers", "definition": "and real numbers", "description": "", "label": "and real numbers"}
+{"competency_id": "and_time_formula", "definition": "and time formula", "description": "", "label": "and time formula"}
+{"competency_id": "and_trinomials", "definition": "and trinomials", "description": "", "label": "and trinomials"}
+{"competency_id": "binomials", "definition": "binomials", "description": "", "label": "binomials"}
+{"competency_id": "binomials_and_trinomials", "definition": "binomials and trinomials", "description": "", "label": "binomials and trinomials"}
+{"competency_id": "classify_equations", "definition": "classify equations", "description": "", "label": "classify equations"}
+{"competency_id": "complete_a_table_of_solutions_to_a_linear_equation", "definition": "complete a table of solutions to a linear equation", "description": "", "label": "complete a table of solutions to a linear equation"}
+{"competency_id": "complete_a_table_of_solutions_to_a_linear_equation_in_two_variables", "definition": "complete a table of solutions to a linear equation in two variables", "description": "", "label": "complete a table of solutions to a linear equation in two variables"}
+{"competency_id": "complete_the_square_of_a_binomial_expression", "definition": "complete the square of a binomial expression", "description": "", "label": "complete the square of a binomial expression"}
+{"competency_id": "convert_between_fahrenheit_and_celsius_temperatures", "definition": "convert between fahrenheit and celsius temperatures", "description": "", "label": "convert between fahrenheit and celsius temperatures"}
+{"competency_id": "convert_between_the_u.s._and_the_metric_systems_of_measurement", "definition": "convert between the u.s. and the metric systems of measurement", "description": "", "label": "convert between the u.s. and the metric systems of measurement"}
+{"competency_id": "convert_decimals", "definition": "convert decimals", "description": "", "label": "convert decimals"}
+{"competency_id": "convert_from_decimal_notation_to_scientific_notation", "definition": "convert from decimal notation to scientific notation", "description": "", "label": "convert from decimal notation to scientific notation"}
+{"competency_id": "determine_the_degree_of_polynomials", "definition": "determine the degree of polynomials", "description": "", "label": "determine the degree of polynomials"}
+{"competency_id": "determine_the_number_of_solutions_of_a_linear_system", "definition": "determine the number of solutions of a linear system", "description": "", "label": "determine the number of solutions of a linear system"}
+{"competency_id": "determine_the_values_for_which_a_rational_expression_is_undefined", "definition": "determine the values for which a rational expression is undefined", "description": "", "label": "determine the values for which a rational expression is undefined"}
+{"competency_id": "determine_whether_an_ordered_pair_is_a_solution_of_a_system_of_equations", "definition": "determine whether an ordered pair is a solution of a system of equations", "description": "", "label": "determine whether an ordered pair is a solution of a system of equations"}
+{"competency_id": "determine_whether_an_ordered_pair_is_a_solution_of_a_system_of_linear_inequalities", "definition": "determine whether an ordered pair is a solution of a system of linear inequalities", "description": "", "label": "determine whether an ordered pair is a solution of a system of linear inequalities"}
+{"competency_id": "divide_a_polynomial_by_a_binomial", "definition": "divide a polynomial by a binomial", "description": "", "label": "divide a polynomial by a binomial"}
+{"competency_id": "divide_a_polynomial_by_a_monomial", "definition": "divide a polynomial by a monomial", "description": "", "label": "divide a polynomial by a monomial"}
+{"competency_id": "divide_fractions", "definition": "divide fractions", "description": "", "label": "divide fractions"}
+{"competency_id": "divide_integers", "definition": "divide integers", "description": "", "label": "divide integers"}
+{"competency_id": "divide_rational_expressions", "definition": "divide rational expressions", "description": "", "label": "divide rational expressions"}
+{"competency_id": "divide_square_roots", "definition": "divide square roots", "description": "", "label": "divide square roots"}
+{"competency_id": "evaluate_an_expression", "definition": "evaluate an expression", "description": "", "label": "evaluate an expression"}
+{"competency_id": "evaluate_rational_expressions", "definition": "evaluate rational expressions", "description": "", "label": "evaluate rational expressions"}
+{"competency_id": "evaluate_variable_expressions_with_fractions", "definition": "evaluate variable expressions with fractions", "description": "", "label": "evaluate variable expressions with fractions"}
+{"competency_id": "evaluate_variable_expressions_with_integers", "definition": "evaluate variable expressions with integers", "description": "", "label": "evaluate variable expressions with integers"}
+{"competency_id": "factor_differences_of_squares", "definition": "factor differences of squares", "description": "", "label": "factor differences of squares"}
+{"competency_id": "factor_perfect_square_trinomials", "definition": "factor perfect square trinomials", "description": "", "label": "factor perfect square trinomials"}
+{"competency_id": "factor_the_greatest_common_factor_from_a_polynomial", "definition": "factor the greatest common factor from a polynomial", "description": "", "label": "factor the greatest common factor from a polynomial"}
+{"competency_id": "factor_trinomials_of_the_form_ax**2_+_bx_+_c_with_a_gcf", "definition": "factor trinomials of the form ax**2 + bx + c with a gcf", "description": "", "label": "factor trinomials of the form ax**2 + bx + c with a gcf"}
+{"competency_id": "factor_trinomials_of_the_form_x**2+bx+c", "definition": "factor trinomials of the form x**2+bx+c", "description": "", "label": "factor trinomials of the form x**2+bx+c"}
+{"competency_id": "factor_trinomials_of_the_form_x**2_+_bx_+_c", "definition": "factor trinomials of the form x**2 + bx + c", "description": "", "label": "factor trinomials of the form x**2 + bx + c"}
+{"competency_id": "factor_trinomials_using_the_'ac'_method", "definition": "factor trinomials using the 'ac' method", "description": "", "label": "factor trinomials using the 'ac' method"}
+{"competency_id": "factor_trinomials_using_trial_and_error", "definition": "factor trinomials using trial and error", "description": "", "label": "factor trinomials using trial and error"}
+{"competency_id": "find_an_equation_of_a_line_parallel_to_a_given_line", "definition": "find an equation of a line parallel to a given line", "description": "", "label": "find an equation of a line parallel to a given line"}
+{"competency_id": "find_an_equation_of_a_line_perpendicular_to_a_given_line", "definition": "find an equation of a line perpendicular to a given line", "description": "", "label": "find an equation of a line perpendicular to a given line"}
+{"competency_id": "find_an_equation_of_the_line_given_the_slope_and_a_point", "definition": "find an equation of the line given the slope and a point", "description": "", "label": "find an equation of the line given the slope and a point"}
+{"competency_id": "find_an_equation_of_the_line_given_the_slope_and_y_intercept", "definition": "find an equation of the line given the slope and y intercept", "description": "", "label": "find an equation of the line given the slope and y intercept"}
+{"competency_id": "find_an_equation_of_the_line_given_two_points", "definition": "find an equation of the line given two points", "description": "", "label": "find an equation of the line given two points"}
+{"competency_id": "find_equivalent_rational_expressions", "definition": "find equivalent rational expressions", "description": "", "label": "find equivalent rational expressions"}
+{"competency_id": "find_percent_increase_and_percent_decrease", "definition": "find percent increase and percent decrease", "description": "", "label": "find percent increase and percent decrease"}
+{"competency_id": "find_prime_factorizations_and_least_common_multiples", "definition": "find prime factorizations and least common multiples", "description": "", "label": "find prime factorizations and least common multiples"}
+{"competency_id": "find_the_axis_of_symmetry_and_vertex_of_a_parabola", "definition": "find the axis of symmetry and vertex of a parabola", "description": "", "label": "find the axis of symmetry and vertex of a parabola"}
+{"competency_id": "find_the_greatest_common_factor_of_two_or_more_expressions", "definition": "find the greatest common factor of two or more expressions", "description": "", "label": "find the greatest common factor of two or more expressions"}
+{"competency_id": "find_the_intercepts_of_a_parabola", "definition": "find the intercepts of a parabola", "description": "", "label": "find the intercepts of a parabola"}
+{"competency_id": "find_the_x__and_y__intercepts_from_an_equation_of_a_line", "definition": "find the x  and y  intercepts from an equation of a line", "description": "", "label": "find the x  and y  intercepts from an equation of a line"}
+{"competency_id": "fractions", "definition": "fractions", "description": "", "label": "fractions"}
+{"competency_id": "graph_a_line_using_the_intercepts", "definition": "graph a line using the intercepts", "description": "", "label": "graph a line using the intercepts"}
+{"competency_id": "graph_a_linear_equation_by_plotting_points", "definition": "graph a linear equation by plotting points", "description": "", "label": "graph a linear equation by plotting points"}
+{"competency_id": "graph_inequalities_on_the_number_line", "definition": "graph inequalities on the number line", "description": "", "label": "graph inequalities on the number line"}
+{"competency_id": "graph_linear_inequalities", "definition": "graph linear inequalities", "description": "", "label": "graph linear inequalities"}
+{"competency_id": "graph_vertical_and_horizontal_lines", "definition": "graph vertical and horizontal lines", "description": "", "label": "graph vertical and horizontal lines"}
+{"competency_id": "identify_and_combine_like_terms", "definition": "identify and combine like terms", "description": "", "label": "identify and combine like terms"}
+{"competency_id": "identify_integers", "definition": "identify integers", "description": "", "label": "identify integers"}
+{"competency_id": "identify_multiples_and_apply_divisibility_tests", "definition": "identify multiples and apply divisibility tests", "description": "", "label": "identify multiples and apply divisibility tests"}
+{"competency_id": "identify_polynomials", "definition": "identify polynomials", "description": "", "label": "identify polynomials"}
+{"competency_id": "identify_the_slope_and_y_intercept_from_an_equation_of_a_line", "definition": "identify the slope and y intercept from an equation of a line", "description": "", "label": "identify the slope and y intercept from an equation of a line"}
+{"competency_id": "identify_the_x__and_y__intercepts_on_a_graph", "definition": "identify the x  and y  intercepts on a graph", "description": "", "label": "identify the x  and y  intercepts on a graph"}
+{"competency_id": "irrational_numbers", "definition": "irrational numbers", "description": "", "label": "irrational numbers"}
+{"competency_id": "locate_decimals_on_the_number_line", "definition": "locate decimals on the number line", "description": "", "label": "locate decimals on the number line"}
+{"competency_id": "make_unit_conversions_in_the_metric_system", "definition": "make unit conversions in the metric system", "description": "", "label": "make unit conversions in the metric system"}
+{"competency_id": "make_unit_conversions_in_the_u.s._system", "definition": "make unit conversions in the u.s. system", "description": "", "label": "make unit conversions in the u.s. system"}
+{"competency_id": "monomials", "definition": "monomials", "description": "", "label": "monomials"}
+{"competency_id": "multiply_a_polynomial_by_a_monomial", "definition": "multiply a polynomial by a monomial", "description": "", "label": "multiply a polynomial by a monomial"}
+{"competency_id": "multiply_and_divide_decimals", "definition": "multiply and divide decimals", "description": "", "label": "multiply and divide decimals"}
+{"competency_id": "multiply_conjugates_using_the_product_of_conjugates_pattern", "definition": "multiply conjugates using the product of conjugates pattern", "description": "", "label": "multiply conjugates using the product of conjugates pattern"}
+{"competency_id": "multiply_fractions", "definition": "multiply fractions", "description": "", "label": "multiply fractions"}
+{"competency_id": "multiply_integers", "definition": "multiply integers", "description": "", "label": "multiply integers"}
+{"competency_id": "multiply_monomials", "definition": "multiply monomials", "description": "", "label": "multiply monomials"}
+{"competency_id": "multiply_rational_expressions", "definition": "multiply rational expressions", "description": "", "label": "multiply rational expressions"}
+{"competency_id": "multiply_square_roots", "definition": "multiply square roots", "description": "", "label": "multiply square roots"}
+{"competency_id": "name_and_write_decimals", "definition": "name and write decimals", "description": "", "label": "name and write decimals"}
+{"competency_id": "plot_points_on_a_rectangular_coordinate_system", "definition": "plot points on a rectangular coordinate system", "description": "", "label": "plot points on a rectangular coordinate system"}
+{"competency_id": "rate", "definition": "rate", "description": "", "label": "rate"}
+{"competency_id": "rational_numbers", "definition": "rational numbers", "description": "", "label": "rational numbers"}
+{"competency_id": "rationalize_a_one_term_denominator", "definition": "rationalize a one term denominator", "description": "", "label": "rationalize a one term denominator"}
+{"competency_id": "rationalize_a_two_term_denominator", "definition": "rationalize a two term denominator", "description": "", "label": "rationalize a two term denominator"}
+{"competency_id": "recognize_and_use_the_appropriate_method_to_factor_a_polynomial_completely", "definition": "recognize and use the appropriate method to factor a polynomial completely", "description": "", "label": "recognize and use the appropriate method to factor a polynomial completely"}
+{"competency_id": "recognize_the_graph_of_a_quadratic_equation_in_two_variables", "definition": "recognize the graph of a quadratic equation in two variables", "description": "", "label": "recognize the graph of a quadratic equation in two variables"}
+{"competency_id": "recognize_the_relation_between_the_graph_and_the_slope–intercept_form_of_an_equation_of_a_line", "definition": "recognize the relation between the graph and the slope–intercept form of an equation of a line", "description": "", "label": "recognize the relation between the graph and the slope–intercept form of an equation of a line"}
+{"competency_id": "recognize_the_relation_between_the_solutions_of_an_inequality_and_its_graph", "definition": "recognize the relation between the solutions of an inequality and its graph", "description": "", "label": "recognize the relation between the solutions of an inequality and its graph"}
+{"competency_id": "recognize_the_relationship_between_the_solutions_of_an_equation_and_its_graph", "definition": "recognize the relationship between the solutions of an equation and its graph", "description": "", "label": "recognize the relationship between the solutions of an equation and its graph"}
+{"competency_id": "round_decimals", "definition": "round decimals", "description": "", "label": "round decimals"}
+{"competency_id": "simplify:_expressions_with_absolute_value", "definition": "simplify: expressions with absolute value", "description": "", "label": "simplify: expressions with absolute value"}
+{"competency_id": "simplify_a_complex_rational_expression_by_using_the_lcd", "definition": "simplify a complex rational expression by using the lcd", "description": "", "label": "simplify a complex rational expression by using the lcd"}
+{"competency_id": "simplify_a_complex_rational_expression_by_writing_it_as_division", "definition": "simplify a complex rational expression by writing it as division", "description": "", "label": "simplify a complex rational expression by writing it as division"}
+{"competency_id": "simplify_expressions_by_applying_several_properties", "definition": "simplify expressions by applying several properties", "description": "", "label": "simplify expressions by applying several properties"}
+{"competency_id": "simplify_expressions_using_the_distributive_property", "definition": "simplify expressions using the distributive property", "description": "", "label": "simplify expressions using the distributive property"}
+{"competency_id": "simplify_expressions_using_the_order_of_operations", "definition": "simplify expressions using the order of operations", "description": "", "label": "simplify expressions using the order of operations"}
+{"competency_id": "simplify_expressions_using_the_power_property_for_exponents", "definition": "simplify expressions using the power property for exponents", "description": "", "label": "simplify expressions using the power property for exponents"}
+{"competency_id": "simplify_expressions_using_the_product_property_for_exponents", "definition": "simplify expressions using the product property for exponents", "description": "", "label": "simplify expressions using the product property for exponents"}
+{"competency_id": "simplify_expressions_using_the_product_to_a_power_property", "definition": "simplify expressions using the product to a power property", "description": "", "label": "simplify expressions using the product to a power property"}
+{"competency_id": "simplify_expressions_using_the_quotient_property_for_exponents", "definition": "simplify expressions using the quotient property for exponents", "description": "", "label": "simplify expressions using the quotient property for exponents"}
+{"competency_id": "simplify_expressions_using_the_quotient_to_a_power_property", "definition": "simplify expressions using the quotient to a power property", "description": "", "label": "simplify expressions using the quotient to a power property"}
+{"competency_id": "simplify_expressions_with_a**(1/n)", "definition": "simplify expressions with a**(1/n)", "description": "", "label": "simplify expressions with a**(1/n)"}
+{"competency_id": "simplify_expressions_with_a**(m/n)", "definition": "simplify expressions with a**(m/n)", "description": "", "label": "simplify expressions with a**(m/n)"}
+{"competency_id": "simplify_expressions_with_a_fraction_bar", "definition": "simplify expressions with a fraction bar", "description": "", "label": "simplify expressions with a fraction bar"}
+{"competency_id": "simplify_expressions_with_an_exponent_of_zero", "definition": "simplify expressions with an exponent of zero", "description": "", "label": "simplify expressions with an exponent of zero"}
+{"competency_id": "simplify_expressions_with_higher_roots", "definition": "simplify expressions with higher roots", "description": "", "label": "simplify expressions with higher roots"}
+{"competency_id": "simplify_expressions_with_integer_exponents", "definition": "simplify expressions with integer exponents", "description": "", "label": "simplify expressions with integer exponents"}
+{"competency_id": "simplify_expressions_with_integers", "definition": "simplify expressions with integers", "description": "", "label": "simplify expressions with integers"}
+{"competency_id": "simplify_expressions_with_square_roots", "definition": "simplify expressions with square roots", "description": "", "label": "simplify expressions with square roots"}
+{"competency_id": "simplify_fractions", "definition": "simplify fractions", "description": "", "label": "simplify fractions"}
+{"competency_id": "simplify_rational_expressions", "definition": "simplify rational expressions", "description": "", "label": "simplify rational expressions"}
+{"competency_id": "simplify_variable_expressions_with_square_roots", "definition": "simplify variable expressions with square roots", "description": "", "label": "simplify variable expressions with square roots"}
+{"competency_id": "solve_a_formula_for_a_specific_variable", "definition": "solve a formula for a specific variable", "description": "", "label": "solve a formula for a specific variable"}
+{"competency_id": "solve_a_system_of_equations_by_elimination", "definition": "solve a system of equations by elimination", "description": "", "label": "solve a system of equations by elimination"}
+{"competency_id": "solve_a_system_of_equations_by_substitution", "definition": "solve a system of equations by substitution", "description": "", "label": "solve a system of equations by substitution"}
+{"competency_id": "solve_a_system_of_linear_equations_by_graphing", "definition": "solve a system of linear equations by graphing", "description": "", "label": "solve a system of linear equations by graphing"}
+{"competency_id": "solve_a_system_of_linear_inequalities_by_graphing", "definition": "solve a system of linear inequalities by graphing", "description": "", "label": "solve a system of linear inequalities by graphing"}
+{"competency_id": "solve_applications_of_percent", "definition": "solve applications of percent", "description": "", "label": "solve applications of percent"}
+{"competency_id": "solve_applications_of_systems_of_equations_by_elimination", "definition": "solve applications of systems of equations by elimination", "description": "", "label": "solve applications of systems of equations by elimination"}
+{"competency_id": "solve_applications_of_the_quadratic_formula", "definition": "solve applications of the quadratic formula", "description": "", "label": "solve applications of the quadratic formula"}
+{"competency_id": "solve_applications_using_properties_of_triangles", "definition": "solve applications using properties of triangles", "description": "", "label": "solve applications using properties of triangles"}
+{"competency_id": "solve_applications_using_rectangle_properties", "definition": "solve applications using rectangle properties", "description": "", "label": "solve applications using rectangle properties"}
+{"competency_id": "solve_applications_with_linear_inequalities", "definition": "solve applications with linear inequalities", "description": "", "label": "solve applications with linear inequalities"}
+{"competency_id": "solve_coin_word_problems", "definition": "solve coin word problems", "description": "", "label": "solve coin word problems"}
+{"competency_id": "solve_direct_translation_applications", "definition": "solve direct translation applications", "description": "", "label": "solve direct translation applications"}
+{"competency_id": "solve_direct_variation_problems", "definition": "solve direct variation problems", "description": "", "label": "solve direct variation problems"}
+{"competency_id": "solve_equations_that_require_simplification", "definition": "solve equations that require simplification", "description": "", "label": "solve equations that require simplification"}
+{"competency_id": "solve_equations_using_the_division_and_multiplication_properties_of_equality", "definition": "solve equations using the division and multiplication properties of equality", "description": "", "label": "solve equations using the division and multiplication properties of equality"}
+{"competency_id": "solve_equations_using_the_general_strategy", "definition": "solve equations using the general strategy", "description": "", "label": "solve equations using the general strategy"}
+{"competency_id": "solve_equations_using_the_subtraction_and_addition_properties_of_equality", "definition": "solve equations using the subtraction and addition properties of equality", "description": "", "label": "solve equations using the subtraction and addition properties of equality"}
+{"competency_id": "solve_equations_with_constants_on_both_sides", "definition": "solve equations with constants on both sides", "description": "", "label": "solve equations with constants on both sides"}
+{"competency_id": "solve_equations_with_decimal_coefficients", "definition": "solve equations with decimal coefficients", "description": "", "label": "solve equations with decimal coefficients"}
+{"competency_id": "solve_equations_with_fraction_coefficients", "definition": "solve equations with fraction coefficients", "description": "", "label": "solve equations with fraction coefficients"}
+{"competency_id": "solve_equations_with_variables_and_constants_on_both_sides", "definition": "solve equations with variables and constants on both sides", "description": "", "label": "solve equations with variables and constants on both sides"}
+{"competency_id": "solve_equations_with_variables_on_both_sides", "definition": "solve equations with variables on both sides", "description": "", "label": "solve equations with variables on both sides"}
+{"competency_id": "solve_geometry_applications", "definition": "solve geometry applications", "description": "", "label": "solve geometry applications"}
+{"competency_id": "solve_inequalities_that_require_simplification", "definition": "solve inequalities that require simplification", "description": "", "label": "solve inequalities that require simplification"}
+{"competency_id": "solve_inequalities_using_the_division_and_multiplication_properties_of_inequality", "definition": "solve inequalities using the division and multiplication properties of inequality", "description": "", "label": "solve inequalities using the division and multiplication properties of inequality"}
+{"competency_id": "solve_inequalities_using_the_subtraction_and_addition_properties_of_inequality", "definition": "solve inequalities using the subtraction and addition properties of inequality", "description": "", "label": "solve inequalities using the subtraction and addition properties of inequality"}
+{"competency_id": "solve_interest_applications", "definition": "solve interest applications", "description": "", "label": "solve interest applications"}
+{"competency_id": "solve_inverse_variation_problems", "definition": "solve inverse variation problems", "description": "", "label": "solve inverse variation problems"}
+{"competency_id": "solve_maximum_and_minimum_applications", "definition": "solve maximum and minimum applications", "description": "", "label": "solve maximum and minimum applications"}
+{"competency_id": "solve_mixture_applications", "definition": "solve mixture applications", "description": "", "label": "solve mixture applications"}
+{"competency_id": "solve_mixture_word_problems", "definition": "solve mixture word problems", "description": "", "label": "solve mixture word problems"}
+{"competency_id": "solve_number_problems", "definition": "solve number problems", "description": "", "label": "solve number problems"}
+{"competency_id": "solve_proportions", "definition": "solve proportions", "description": "", "label": "solve proportions"}
+{"competency_id": "solve_quadratic_equations_by_completing_the_square", "definition": "solve quadratic equations by completing the square", "description": "", "label": "solve quadratic equations by completing the square"}
+{"competency_id": "solve_quadratic_equations_by_factoring", "definition": "solve quadratic equations by factoring", "description": "", "label": "solve quadratic equations by factoring"}
+{"competency_id": "solve_quadratic_equations_of_the_form_a(x___h)**2_=_k_using_the_square_root_property", "definition": "solve quadratic equations of the form a(x   h)**2 = k using the square root property", "description": "", "label": "solve quadratic equations of the form a(x   h)**2 = k using the square root property"}
+{"competency_id": "solve_quadratic_equations_of_the_form_ax**2_=_k_using_the_square_root_property", "definition": "solve quadratic equations of the form ax**2 = k using the square root property", "description": "", "label": "solve quadratic equations of the form ax**2 = k using the square root property"}
+{"competency_id": "solve_quadratic_equations_of_the_form_x**2_+_bx_+_c_=_0_by_completing_the_square", "definition": "solve quadratic equations of the form x**2 + bx + c = 0 by completing the square", "description": "", "label": "solve quadratic equations of the form x**2 + bx + c = 0 by completing the square"}
+{"competency_id": "solve_quadratic_equations_using_the_quadratic_formula", "definition": "solve quadratic equations using the quadratic formula", "description": "", "label": "solve quadratic equations using the quadratic formula"}
+{"competency_id": "solve_radical_equations", "definition": "solve radical equations", "description": "", "label": "solve radical equations"}
+{"competency_id": "solve_rational_equations", "definition": "solve rational equations", "description": "", "label": "solve rational equations"}
+{"competency_id": "solve_simple_interest_applications", "definition": "solve simple interest applications", "description": "", "label": "solve simple interest applications"}
+{"competency_id": "solve_ticket_and_stamp_word_problems", "definition": "solve ticket and stamp word problems", "description": "", "label": "solve ticket and stamp word problems"}
+{"competency_id": "solve_uniform_motion_applications", "definition": "solve uniform motion applications", "description": "", "label": "solve uniform motion applications"}
+{"competency_id": "solve_work_applications", "definition": "solve work applications", "description": "", "label": "solve work applications"}
+{"competency_id": "solving_systems_with_gaussian_elimination", "definition": "solving systems with gaussian elimination", "description": "", "label": "solving systems with gaussian elimination"}
+{"competency_id": "square_a_binomial_using_the_binomial_squares_pattern", "definition": "square a binomial using the binomial squares pattern", "description": "", "label": "square a binomial using the binomial squares pattern"}
+{"competency_id": "subtract_rational_expressions_with_a_common_denominator", "definition": "subtract rational expressions with a common denominator", "description": "", "label": "subtract rational expressions with a common denominator"}
+{"competency_id": "translate_and_solve_applications", "definition": "translate and solve applications", "description": "", "label": "translate and solve applications"}
+{"competency_id": "translate_and_solve_basic_percent_equations", "definition": "translate and solve basic percent equations", "description": "", "label": "translate and solve basic percent equations"}
+{"competency_id": "translate_phrases_to_expressions_with_fractions", "definition": "translate phrases to expressions with fractions", "description": "", "label": "translate phrases to expressions with fractions"}
+{"competency_id": "translate_phrases_to_expressions_with_integers", "definition": "translate phrases to expressions with integers", "description": "", "label": "translate phrases to expressions with integers"}
+{"competency_id": "translate_to_a_system_of_equations", "definition": "translate to a system of equations", "description": "", "label": "translate to a system of equations"}
+{"competency_id": "translate_to_an_equation_and_solve", "definition": "translate to an equation and solve", "description": "", "label": "translate to an equation and solve"}
+{"competency_id": "use_a_problem_solving_strategy_for_word_problems", "definition": "use a problem solving strategy for word problems", "description": "", "label": "use a problem solving strategy for word problems"}
+{"competency_id": "use_geoboards_to_model_slope", "definition": "use geoboards to model slope", "description": "", "label": "use geoboards to model slope"}
+{"competency_id": "use_integers_in_applications", "definition": "use integers in applications", "description": "", "label": "use integers in applications"}
+{"competency_id": "use_m=rise/run_to_find_the_slope_of_a_line_from_its_graph", "definition": "use m=rise/run to find the slope of a line from its graph", "description": "", "label": "use m=rise/run to find the slope of a line from its graph"}
+{"competency_id": "use_mixed_units_of_measurement_in_the_metric_system", "definition": "use mixed units of measurement in the metric system", "description": "", "label": "use mixed units of measurement in the metric system"}
+{"competency_id": "use_mixed_units_of_measurement_in_the_u.s._system", "definition": "use mixed units of measurement in the u.s. system", "description": "", "label": "use mixed units of measurement in the u.s. system"}
+{"competency_id": "use_negatives_and_opposites_of_integers", "definition": "use negatives and opposites of integers", "description": "", "label": "use negatives and opposites of integers"}
+{"competency_id": "use_place_value_with_whole_numbers", "definition": "use place value with whole numbers", "description": "", "label": "use place value with whole numbers"}
+{"competency_id": "use_polynomial_multiplication_to_multiply_square_roots", "definition": "use polynomial multiplication to multiply square roots", "description": "", "label": "use polynomial multiplication to multiply square roots"}
+{"competency_id": "use_slopes_to_identify_parallel_lines", "definition": "use slopes to identify parallel lines", "description": "", "label": "use slopes to identify parallel lines"}
+{"competency_id": "use_slopes_to_identify_perpendicular_lines", "definition": "use slopes to identify perpendicular lines", "description": "", "label": "use slopes to identify perpendicular lines"}
+{"competency_id": "use_square_roots_in_applications", "definition": "use square roots in applications", "description": "", "label": "use square roots in applications"}
+{"competency_id": "use_the_commutative_and_associative_properties", "definition": "use the commutative and associative properties", "description": "", "label": "use the commutative and associative properties"}
+{"competency_id": "use_the_definition_of_a_negative_exponent", "definition": "use the definition of a negative exponent", "description": "", "label": "use the definition of a negative exponent"}
+{"competency_id": "use_the_distance", "definition": "use the distance", "description": "", "label": "use the distance"}
+{"competency_id": "use_the_identity_and_inverse_properties_of_addition_and_multiplication", "definition": "use the identity and inverse properties of addition and multiplication", "description": "", "label": "use the identity and inverse properties of addition and multiplication"}
+{"competency_id": "use_the_laws_of_exponents_to_simplify_expressions_with_rational_exponents", "definition": "use the laws of exponents to simplify expressions with rational exponents", "description": "", "label": "use the laws of exponents to simplify expressions with rational exponents"}
+{"competency_id": "use_the_order_of_operations_to_simplify_complex_fractions", "definition": "use the order of operations to simplify complex fractions", "description": "", "label": "use the order of operations to simplify complex fractions"}
+{"competency_id": "use_the_product_property_to_simplify_expressions_with_higher_roots", "definition": "use the product property to simplify expressions with higher roots", "description": "", "label": "use the product property to simplify expressions with higher roots"}
+{"competency_id": "use_the_product_property_to_simplify_square_roots", "definition": "use the product property to simplify square roots", "description": "", "label": "use the product property to simplify square roots"}
+{"competency_id": "use_the_properties_of_zero", "definition": "use the properties of zero", "description": "", "label": "use the properties of zero"}
+{"competency_id": "use_the_quotient_property_to_simplify_expressions_with_higher_roots", "definition": "use the quotient property to simplify expressions with higher roots", "description": "", "label": "use the quotient property to simplify expressions with higher roots"}
+{"competency_id": "use_the_quotient_property_to_simplify_square_roots", "definition": "use the quotient property to simplify square roots", "description": "", "label": "use the quotient property to simplify square roots"}
+{"competency_id": "use_variables_and_algebraic_symbols", "definition": "use variables and algebraic symbols", "description": "", "label": "use variables and algebraic symbols"}
+{"competency_id": "verify_a_solution_of_an_equation", "definition": "verify a solution of an equation", "description": "", "label": "verify a solution of an equation"}
+{"competency_id": "verify_solutions_to_an_equation_in_two_variables", "definition": "verify solutions to an equation in two variables", "description": "", "label": "verify solutions to an equation in two variables"}
+{"competency_id": "verify_solutions_to_an_inequality_in_two_variables", "definition": "verify solutions to an inequality in two variables", "description": "", "label": "verify solutions to an inequality in two variables"}

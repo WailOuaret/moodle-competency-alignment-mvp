@@ -1,0 +1,133 @@
+{
+ "panel": "CONF_EA",
+ "role": "PRIMARY",
+ "locked_utc": "2026-12-13T08:27:10.518235+00:00",
+ "locked_before": "any scorer access to reference outcomes for this panel",
+ "items_file": "05_panels_protocol/panels/CONF_EA/predictor_view/items.jsonl",
+ "refs_file": "scorer_private/CONF_EA/refs.private.jsonl",
+ "arms": {
+  "B4_LBG_BM25": {
+   "file": "06_inference/CONF_EA/PREDICTIONS_B4_LBG_BM25.private.jsonl",
+   "field": "proposals",
+   "decoder": "strict"
+  },
+  "B5_BGE_CLS": {
+   "file": "06_inference/CONF_EA/PREDICTIONS_B5_BGE_CLS.private.jsonl",
+   "field": "proposals",
+   "decoder": "strict"
+  },
+  "B6_BGE_CLS_F2": {
+   "file": "06_inference/CONF_EA/F2_B5_BGE_CLS_strict.private.jsonl",
+   "field": "f2_kept_ids"
+  },
+  "B4_LBG_BM25__PARTIAL_SENS": {
+   "file": "06_inference/CONF_EA/PREDICTIONS_B4_LBG_BM25.private.jsonl",
+   "field": "proposals",
+   "decoder": "partial"
+  },
+  "B5_BGE_CLS__PARTIAL_SENS": {
+   "file": "06_inference/CONF_EA/PREDICTIONS_B5_BGE_CLS.private.jsonl",
+   "field": "proposals",
+   "decoder": "partial"
+  },
+  "B6_BGE_CLS_F2__PARTIAL_SENS": {
+   "file": "06_inference/CONF_EA/F2_B5_BGE_CLS_partial.private.jsonl",
+   "field": "f2_kept_ids"
+  },
+  "B0_BM25_TOP1": {
+   "file": "06_inference/CONF_EA/BASELINE_TOP1.private.jsonl",
+   "field": "B0_BM25_TOP1"
+  },
+  "B0_TFIDF_TOP1": {
+   "file": "06_inference/CONF_EA/BASELINE_TOP1.private.jsonl",
+   "field": "B0_TFIDF_TOP1"
+  },
+  "B1_E5_TOP1": {
+   "file": "06_inference/CONF_EA/BASELINE_TOP1.private.jsonl",
+   "field": "B1_E5_TOP1"
+  },
+  "B2_BGE_TOP1": {
+   "file": "06_inference/CONF_EA/BASELINE_TOP1.private.jsonl",
+   "field": "B2_BGE_TOP1"
+  },
+  "B3_RRF_BGE_TOP1": {
+   "file": "06_inference/CONF_EA/BASELINE_TOP1.private.jsonl",
+   "field": "B3_RRF_BGE_TOP1"
+  }
+ },
+ "registered_arms": [
+  "B4_LBG_BM25",
+  "B5_BGE_CLS",
+  "B6_BGE_CLS_F2"
+ ],
+ "contrasts": [
+  [
+   "B6_BGE_CLS_F2",
+   "B5_BGE_CLS"
+  ],
+  [
+   "B6_BGE_CLS_F2",
+   "B4_LBG_BM25"
+  ],
+  [
+   "B5_BGE_CLS",
+   "B4_LBG_BM25"
+  ],
+  [
+   "B4_LBG_BM25__PARTIAL_SENS",
+   "B4_LBG_BM25"
+  ],
+  [
+   "B6_BGE_CLS_F2__PARTIAL_SENS",
+   "B5_BGE_CLS__PARTIAL_SENS"
+  ],
+  [
+   "B6_BGE_CLS_F2",
+   "B0_BM25_TOP1"
+  ],
+  [
+   "B4_LBG_BM25",
+   "B0_BM25_TOP1"
+  ]
+ ],
+ "contrast_roles": {
+  "primary": [
+   [
+    "B6_BGE_CLS_F2",
+    "B5_BGE_CLS"
+   ]
+  ],
+  "secondary_holm": [
+   [
+    "B6_BGE_CLS_F2",
+    "B4_LBG_BM25"
+   ],
+   [
+    "B5_BGE_CLS",
+    "B4_LBG_BM25"
+   ]
+  ],
+  "descriptive": "all others"
+ },
+ "bootstrap_seed": 20261213,
+ "bootstrap_draws": 20000,
+ "ledger_status": {
+  "B4_LBG_BM25:SUCCEEDED": 199,
+  "B4_LBG_BM25:HTTP_ERROR": 1,
+  "B5_BGE_CLS:SUCCEEDED": 200
+ },
+ "planned_cells": 400,
+ "cells_in_ledger": 400,
+ "sha256": {
+  "05_panels_protocol/CONF_INFERENCE_LOCK_CONF_EA.json": "2618fb86be582b13ffb685cbbb2ce2ad1525c74e5ca99dbf1cbade88524826e8",
+  "05_panels_protocol/CONF_PROTOCOL_LOCK.json": "7dd437c211146ac71f1ac929a659ff8e4f479a2af57420fab9b16749a2c393c1",
+  "05_panels_protocol/panels/CONF_EA/predictor_view/items.jsonl": "1171036043307f91738aa09cd1c1d8fd654f0eca5bcda5b9d39e64bbbb792ead",
+  "06_inference/CONF_EA/BASELINE_TOP1.private.jsonl": "9b0c9fc8bf2f49527a2bdea6b00be7436871cb1448c9127318e8495338ab7fdd",
+  "06_inference/CONF_EA/F2_B5_BGE_CLS_partial.private.jsonl": "92094e45473cb3331a0e75b2de9b0538656febc3c4246cc7987a23a66e370bc6",
+  "06_inference/CONF_EA/F2_B5_BGE_CLS_strict.private.jsonl": "6fa94c882f27d9d0751506d1fdd98027eed28d32699426536fc7c28749771558",
+  "06_inference/CONF_EA/PREDICTIONS_B4_LBG_BM25.private.jsonl": "41ee61054bdd844a85f578404638bf304752aff862ac7b6f1448dd723b3407f8",
+  "06_inference/CONF_EA/PREDICTIONS_B5_BGE_CLS.private.jsonl": "ef012decfc4c0cfc766abbcccebde2a403b04a3f1294a3925c212c4d48979f2f",
+  "07_scoring/score_confirmation.py": "7c2a900efe92d6cf5cc7b21f4dda43446d0666f6415e1e1dd693b5732fbc8160",
+  "scorer_private/CONF_EA/refs.private.jsonl": "b972324b1a5d4969d2e0ad306b03e6b06fe1199babd1bb893b70b8db3b92b4f6"
+ }
+}

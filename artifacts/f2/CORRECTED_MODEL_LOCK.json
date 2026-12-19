@@ -1,0 +1,75 @@
+{
+  "model": "AARECO_F2_SCORE_BY_COMPETENCY_ID_V1",
+  "model_sha256": "cd1f946595ecbf50352c7dd0dc8ded9350daf92f0e2c909356d39b538cfb8edf",
+  "status": "FROZEN_DEVELOPMENT_ONLY",
+  "input_frozen_before_external_label_access": true,
+  "historical_model_sha256": "a67a568760a8a06f44fb85af3f646e47d00b8ccff1f3eeea6319d26bfa7d58b8",
+  "fit_rows": 9174,
+  "positive_reference_pairs": 345,
+  "groups": 23,
+  "selection": {
+    "C": 0.1,
+    "threshold": 0.4,
+    "inner_oof_mean_f1": 0.3629005238791423,
+    "regime": "4-group development-only CV, average archived T_R0/J_LEGACY pre-graph proposal F1"
+  },
+  "replay": {
+    "rows": 9174,
+    "max_probability_error": 0.0,
+    "threshold_flips": 0
+  },
+  "retrieval": {
+    "rankers": [
+      "bm25",
+      "lbg_bm25",
+      "tfidf",
+      "e5",
+      "bge",
+      "rrf_e5",
+      "rrf_bge"
+    ],
+    "rank_policy": "score descending then canonical ID ascending",
+    "rrf_constant": 60,
+    "bge_cls_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "e5_revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "selection_k": 10
+  },
+  "evidence": {
+    "mode": "FOUND with exact visible span in parent, filter removes only",
+    "graph_policy": "december-sequential-immediate-child-v1",
+    "selected_label_cap": 5
+  },
+  "provenance": {
+    "parent_archive_sha256": "061f3085a700c8768f672c766da78aa7607f1afb472effd1c83e9d0992057e51",
+    "verified_archive_members": {
+      "00_audit/PREDICTOR_ITEMS.private.jsonl": "ec12ca81e82afe5e6855bcdb5e083353dbba3a36138a8fa6b06adfb9b6636c0e",
+      "03_candidate_retrieval/RANKINGS_PLAIN.private.jsonl": "54dbd028c0087a82fece43e9bf791095ab59c24f4b5aba908be2883887db0967",
+      "03_candidate_retrieval/RANKINGS_BILINGUAL.private.jsonl": "f66fe3fc8d145239b510a9e83d9361a234cf4df311c9413e63ee85659b6da30a",
+      "inputs/architecture/01_PROTOCOL/ONTOLOGY.private.json": "19c526916a4584d05af88bdb35de4cc58b21c7f45beb5ef6d676bc6246eeb978",
+      "inputs/focused/protocol/REFERENCES.scoring_only.private.json": "cbf52d9ce82ae539f215f710aefa781ba05f4eeec1728bff17252c191cc26ce4",
+      "01_decoder/SOURCE_GRAPH_LEDGER.private.jsonl": "e6f243fe00da991ee76e4cb94e3c5eaaa0c2ed2fb316c526b27827ccdc43911b",
+      "06_full_static/PREDICTIONS.private.jsonl": "519783f3dbea4cc9e482f79d1bf0f0716730315c87161d54019b69f1d5abe9de",
+      "06_full_static/MATCHED_FILTERED_RECORDS.private.jsonl": "7c2981b1ea392265728495af647be67a7d00267c2ee987f5f11abc64fc7ec6a2",
+      "05_matching/FOLD_LOCKS.json": "4c0e62121067bdeb727228031a6300e75e4b710c4fd995bc0ac5135ca1b4478d",
+      "05_matching/OOF_SCORES.private.jsonl": "5720fb1c4be3cab93fac4b25947a3f058bbe2dc4de9fc20a67518151b7442219",
+      "05_matching/FINAL_F2_MODEL.private.joblib": "a67a568760a8a06f44fb85af3f646e47d00b8ccff1f3eeea6319d26bfa7d58b8",
+      "code/common.py": "a7e28ecbad12e8598edf2b81e5d5126027809add109ff4cb4b34226f37ad2c39",
+      "code/p123_final/task_matching_nested.py": "53028d9b15a058c3dd22fa80814230a2974167a047e7cf3ef566e290893745c7",
+      "code/p123_final/competency_retrieval.py": "3fefad3dfe71b91b84a24d301e4a533b591598345252a0061566462dddfa5836"
+    },
+    "environment": {
+      "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+      "scikit-learn": "1.10.0",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "joblib": "1.6.0",
+      "threadpoolctl": "3.8.0"
+    },
+    "contract_sha256": "1b4a6e2ed3e44ac8a3b5f1721408d3c8fef76da926877e700938c6e99df498a1",
+    "runner_sha256": "60b127ef2ebf67305098c70680463d3c1e399a1a4c9c9e10ce2d42a8f099a1bf",
+    "prior_reservations": 410,
+    "windows_new_calls": 0,
+    "prior_development_protocol_sha256": "d5c80116ab1e307b5a00f71fcb7970f0a4397b45ec2062a48b20315570e9325b",
+    "window_oof_metrics_sha256": "1e4a85953391fab269a28365064ef51a2b7c4b8f4730898ca31591cebd506239"
+  }
+}

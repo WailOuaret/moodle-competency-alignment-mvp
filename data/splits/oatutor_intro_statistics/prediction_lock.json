@@ -1,0 +1,132 @@
+{
+ "panel": "CONF_STATS",
+ "role": "SECONDARY",
+ "locked_utc": "2026-12-13T08:27:10.769703+00:00",
+ "locked_before": "any scorer access to reference outcomes for this panel",
+ "items_file": "05_panels_protocol/panels/CONF_STATS/predictor_view/items.jsonl",
+ "refs_file": "scorer_private/CONF_STATS/refs.private.jsonl",
+ "arms": {
+  "B4_LBG_BM25": {
+   "file": "06_inference/CONF_STATS/PREDICTIONS_B4_LBG_BM25.private.jsonl",
+   "field": "proposals",
+   "decoder": "strict"
+  },
+  "B5_BGE_CLS": {
+   "file": "06_inference/CONF_STATS/PREDICTIONS_B5_BGE_CLS.private.jsonl",
+   "field": "proposals",
+   "decoder": "strict"
+  },
+  "B6_BGE_CLS_F2": {
+   "file": "06_inference/CONF_STATS/F2_B5_BGE_CLS_strict.private.jsonl",
+   "field": "f2_kept_ids"
+  },
+  "B4_LBG_BM25__PARTIAL_SENS": {
+   "file": "06_inference/CONF_STATS/PREDICTIONS_B4_LBG_BM25.private.jsonl",
+   "field": "proposals",
+   "decoder": "partial"
+  },
+  "B5_BGE_CLS__PARTIAL_SENS": {
+   "file": "06_inference/CONF_STATS/PREDICTIONS_B5_BGE_CLS.private.jsonl",
+   "field": "proposals",
+   "decoder": "partial"
+  },
+  "B6_BGE_CLS_F2__PARTIAL_SENS": {
+   "file": "06_inference/CONF_STATS/F2_B5_BGE_CLS_partial.private.jsonl",
+   "field": "f2_kept_ids"
+  },
+  "B0_BM25_TOP1": {
+   "file": "06_inference/CONF_STATS/BASELINE_TOP1.private.jsonl",
+   "field": "B0_BM25_TOP1"
+  },
+  "B0_TFIDF_TOP1": {
+   "file": "06_inference/CONF_STATS/BASELINE_TOP1.private.jsonl",
+   "field": "B0_TFIDF_TOP1"
+  },
+  "B1_E5_TOP1": {
+   "file": "06_inference/CONF_STATS/BASELINE_TOP1.private.jsonl",
+   "field": "B1_E5_TOP1"
+  },
+  "B2_BGE_TOP1": {
+   "file": "06_inference/CONF_STATS/BASELINE_TOP1.private.jsonl",
+   "field": "B2_BGE_TOP1"
+  },
+  "B3_RRF_BGE_TOP1": {
+   "file": "06_inference/CONF_STATS/BASELINE_TOP1.private.jsonl",
+   "field": "B3_RRF_BGE_TOP1"
+  }
+ },
+ "registered_arms": [
+  "B4_LBG_BM25",
+  "B5_BGE_CLS",
+  "B6_BGE_CLS_F2"
+ ],
+ "contrasts": [
+  [
+   "B6_BGE_CLS_F2",
+   "B5_BGE_CLS"
+  ],
+  [
+   "B6_BGE_CLS_F2",
+   "B4_LBG_BM25"
+  ],
+  [
+   "B5_BGE_CLS",
+   "B4_LBG_BM25"
+  ],
+  [
+   "B4_LBG_BM25__PARTIAL_SENS",
+   "B4_LBG_BM25"
+  ],
+  [
+   "B6_BGE_CLS_F2__PARTIAL_SENS",
+   "B5_BGE_CLS__PARTIAL_SENS"
+  ],
+  [
+   "B6_BGE_CLS_F2",
+   "B0_BM25_TOP1"
+  ],
+  [
+   "B4_LBG_BM25",
+   "B0_BM25_TOP1"
+  ]
+ ],
+ "contrast_roles": {
+  "primary": [
+   [
+    "B6_BGE_CLS_F2",
+    "B5_BGE_CLS"
+   ]
+  ],
+  "secondary_holm": [
+   [
+    "B6_BGE_CLS_F2",
+    "B4_LBG_BM25"
+   ],
+   [
+    "B5_BGE_CLS",
+    "B4_LBG_BM25"
+   ]
+  ],
+  "descriptive": "all others"
+ },
+ "bootstrap_seed": 20261213,
+ "bootstrap_draws": 20000,
+ "ledger_status": {
+  "B4_LBG_BM25:SUCCEEDED": 150,
+  "B5_BGE_CLS:SUCCEEDED": 150
+ },
+ "planned_cells": 300,
+ "cells_in_ledger": 300,
+ "sha256": {
+  "05_panels_protocol/CONF_INFERENCE_LOCK_CONF_STATS.json": "f0b0327e47731d4b74bf8ebcf5016d43a7a0eae2e31ccd50a6e84608c0bd783c",
+  "05_panels_protocol/CONF_PROTOCOL_LOCK.json": "7dd437c211146ac71f1ac929a659ff8e4f479a2af57420fab9b16749a2c393c1",
+  "05_panels_protocol/panels/CONF_STATS/predictor_view/items.jsonl": "535ddecacdd1c3ff974bdacca8eaf55c137d71cd3b66b12e3e491728d02508d8",
+  "06_inference/CONF_STATS/BASELINE_TOP1.private.jsonl": "5fc7b0e4f735e27884e7049a0373803a06e9f75569d794549506a10439d7e749",
+  "06_inference/CONF_STATS/F2_B5_BGE_CLS_partial.private.jsonl": "79f8b44d088b06931300aa9094f6d30a5c3f21447d8f00efc2936460c1cefd1c",
+  "06_inference/CONF_STATS/F2_B5_BGE_CLS_strict.private.jsonl": "d0f00167485c1501821415da7047db8e8dc1b9f302b9dd1ab910fc9a75eff1e0",
+  "06_inference/CONF_STATS/PREDICTIONS_B4_LBG_BM25.private.jsonl": "21b4998e00308371004087f6f56ceef2b8322618417a94d8c899d9146001564c",
+  "06_inference/CONF_STATS/PREDICTIONS_B5_BGE_CLS.private.jsonl": "1da1dac85242f34e648cab966ba04865b203d29a7103176bf092bc375f485a76",
+  "07_scoring/score_confirmation.py": "7c2a900efe92d6cf5cc7b21f4dda43446d0666f6415e1e1dd693b5732fbc8160",
+  "scorer_private/CONF_STATS/refs.private.jsonl": "ab09d289fb813ca6dc4f2c77316e17c4c62172ba6f3172cc2cc51d8fa6e7c3e7"
+ }
+}

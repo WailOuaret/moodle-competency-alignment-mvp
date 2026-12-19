@@ -1,0 +1,9 @@
+{
+  "predictions_sha256": "d8a0ac589a94cdd52edcf6963c0c3c186ed6a3ac6fa4cd45057dd6ddd201fd4f",
+  "b6_sha256": "5047a79780555b3edcca21527b669fd312f91723df09f429549c677dc6ffc181",
+  "f2_model_sha256": "cd1f946595ecbf50352c7dd0dc8ded9350daf92f0e2c909356d39b538cfb8edf",
+  "threshold": 0.4,
+  "tfidf_batch_fingerprint": "e1b8b35fe1ff986fd60cc1ecae4e2da270e9e10e6fe4cc133590b642c541b5a1",
+  "graph": "none (provider catalogue has no typed parent/child edges)",
+  "locked_before_scoring": true
+}

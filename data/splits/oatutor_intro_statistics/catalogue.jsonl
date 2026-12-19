@@ -1,0 +1,113 @@
+{"competency_id": "addition_rule", "definition": "addition rule", "description": "", "label": "addition rule"}
+{"competency_id": "and_bar_graphs", "definition": "and bar graphs", "description": "", "label": "and bar graphs"}
+{"competency_id": "and_two_tailed_test", "definition": "and two tailed test", "description": "", "label": "and two tailed test"}
+{"competency_id": "bar_chart", "definition": "bar chart", "description": "", "label": "bar chart"}
+{"competency_id": "bar_graphs", "definition": "bar graphs", "description": "", "label": "bar graphs"}
+{"competency_id": "bar_plot", "definition": "bar plot", "description": "", "label": "bar plot"}
+{"competency_id": "binomial_distribution", "definition": "binomial distribution", "description": "", "label": "binomial distribution"}
+{"competency_id": "box_plot", "definition": "box plot", "description": "", "label": "box plot"}
+{"competency_id": "box_plots", "definition": "box plots", "description": "", "label": "box plots"}
+{"competency_id": "calculating_the_confidence_interval", "definition": "calculating the confidence interval", "description": "", "label": "calculating the confidence interval"}
+{"competency_id": "calculating_the_error_bound_(ebm)", "definition": "calculating the error bound (ebm)", "description": "", "label": "calculating the error bound (ebm)"}
+{"competency_id": "calculating_the_mean_of_grouped_frequency_tables", "definition": "calculating the mean of grouped frequency tables", "description": "", "label": "calculating the mean of grouped frequency tables"}
+{"competency_id": "calculating_the_sample_size_n", "definition": "calculating the sample size n", "description": "", "label": "calculating the sample size n"}
+{"competency_id": "calculations_of_probabilities", "definition": "calculations of probabilities", "description": "", "label": "calculations of probabilities"}
+{"competency_id": "centers_of_data", "definition": "centers of data", "description": "", "label": "centers of data"}
+{"competency_id": "central_limit_theorem_for_the_mean_and_sum", "definition": "central limit theorem for the mean and sum", "description": "", "label": "central limit theorem for the mean and sum"}
+{"competency_id": "comparing_two_independent_population_proportions", "definition": "comparing two independent population proportions", "description": "", "label": "comparing two independent population proportions"}
+{"competency_id": "complement_rule", "definition": "complement rule", "description": "", "label": "complement rule"}
+{"competency_id": "conditional_probability", "definition": "conditional probability", "description": "", "label": "conditional probability"}
+{"competency_id": "confidence_intervals_and_student's_t_distribution", "definition": "confidence intervals and student's t distribution", "description": "", "label": "confidence intervals and student's t distribution"}
+{"competency_id": "continuous_distribution", "definition": "continuous distribution", "description": "", "label": "continuous distribution"}
+{"competency_id": "continuous_probability_distributions", "definition": "continuous probability distributions", "description": "", "label": "continuous probability distributions"}
+{"competency_id": "degrees_of_freedom", "definition": "degrees of freedom", "description": "", "label": "degrees of freedom"}
+{"competency_id": "different_types_of_the_chi_square_tests", "definition": "different types of the chi square tests", "description": "", "label": "different types of the chi square tests"}
+{"competency_id": "discrete_distribution", "definition": "discrete distribution", "description": "", "label": "discrete distribution"}
+{"competency_id": "distribution", "definition": "distribution", "description": "", "label": "distribution"}
+{"competency_id": "exponential_distributions", "definition": "exponential distributions", "description": "", "label": "exponential distributions"}
+{"competency_id": "f_distribution", "definition": "f distribution", "description": "", "label": "f distribution"}
+{"competency_id": "f_ratio", "definition": "f ratio", "description": "", "label": "f ratio"}
+{"competency_id": "facts_about_the_chi_square_distribution", "definition": "facts about the chi square distribution", "description": "", "label": "facts about the chi square distribution"}
+{"competency_id": "finding_the_z_score_for_the_stated_confidence_level", "definition": "finding the z score for the stated confidence level", "description": "", "label": "finding the z score for the stated confidence level"}
+{"competency_id": "frequency", "definition": "frequency", "description": "", "label": "frequency"}
+{"competency_id": "frequency_tables", "definition": "frequency tables", "description": "", "label": "frequency tables"}
+{"competency_id": "full_hypothesis_test", "definition": "full hypothesis test", "description": "", "label": "full hypothesis test"}
+{"competency_id": "full_hypothesis_test_examples", "definition": "full hypothesis test examples", "description": "", "label": "full hypothesis test examples"}
+{"competency_id": "geometric_distribution", "definition": "geometric distribution", "description": "", "label": "geometric distribution"}
+{"competency_id": "goodness_of_fit_test", "definition": "goodness of fit test", "description": "", "label": "goodness of fit test"}
+{"competency_id": "histogram", "definition": "histogram", "description": "", "label": "histogram"}
+{"competency_id": "histograms", "definition": "histograms", "description": "", "label": "histograms"}
+{"competency_id": "https://openstax.org/books/introductory_statistics/pages/3_4_contingency_tables", "definition": "https://openstax.org/books/introductory statistics/pages/3 4 contingency tables", "description": "", "label": "https://openstax.org/books/introductory statistics/pages/3 4 contingency tables"}
+{"competency_id": "hypergeometric_distribution", "definition": "hypergeometric distribution", "description": "", "label": "hypergeometric distribution"}
+{"competency_id": "hypothesis_testing_decision_and_conclusion", "definition": "hypothesis testing decision and conclusion", "description": "", "label": "hypothesis testing decision and conclusion"}
+{"competency_id": "hypothesis_testing_distributions", "definition": "hypothesis testing distributions", "description": "", "label": "hypothesis testing distributions"}
+{"competency_id": "hypothesis_testing_of_a_single_mean_and_single_proportion", "definition": "hypothesis testing of a single mean and single proportion", "description": "", "label": "hypothesis testing of a single mean and single proportion"}
+{"competency_id": "identifying_concentrations_and_outliers", "definition": "identifying concentrations and outliers", "description": "", "label": "identifying concentrations and outliers"}
+{"competency_id": "identifying_discrete_and_continuous_variables", "definition": "identifying discrete and continuous variables", "description": "", "label": "identifying discrete and continuous variables"}
+{"competency_id": "identifying_null_and_alternative_hypothesises_and_sample_mean", "definition": "identifying null and alternative hypothesises and sample mean", "description": "", "label": "identifying null and alternative hypothesises and sample mean"}
+{"competency_id": "independent_events", "definition": "independent events", "description": "", "label": "independent events"}
+{"competency_id": "interquartile_range", "definition": "interquartile range", "description": "", "label": "interquartile range"}
+{"competency_id": "key_terms", "definition": "key terms", "description": "", "label": "key terms"}
+{"competency_id": "left_", "definition": "left ", "description": "", "label": "left "}
+{"competency_id": "line_graphs", "definition": "line graphs", "description": "", "label": "line graphs"}
+{"competency_id": "linear_equations", "definition": "linear equations", "description": "", "label": "linear equations"}
+{"competency_id": "matched_or_paired_samples", "definition": "matched or paired samples", "description": "", "label": "matched or paired samples"}
+{"competency_id": "mean", "definition": "mean", "description": "", "label": "mean"}
+{"competency_id": "mean_median_and_mode", "definition": "mean median and mode", "description": "", "label": "mean median and mode"}
+{"competency_id": "mean_or_expected_value", "definition": "mean or expected value", "description": "", "label": "mean or expected value"}
+{"competency_id": "median", "definition": "median", "description": "", "label": "median"}
+{"competency_id": "mode", "definition": "mode", "description": "", "label": "mode"}
+{"competency_id": "multiplication_rule", "definition": "multiplication rule", "description": "", "label": "multiplication rule"}
+{"competency_id": "mutually_exclusive_events", "definition": "mutually exclusive events", "description": "", "label": "mutually exclusive events"}
+{"competency_id": "notation_for_the_binomial:_b_=_binomial_probability_distribution_function", "definition": "notation for the binomial: b = binomial probability distribution function", "description": "", "label": "notation for the binomial: b = binomial probability distribution function"}
+{"competency_id": "null_and_alternative_hypotheses", "definition": "null and alternative hypotheses", "description": "", "label": "null and alternative hypotheses"}
+{"competency_id": "one_way_anova", "definition": "one way anova", "description": "", "label": "one way anova"}
+{"competency_id": "outcomes_and_the_type_i_and_type_ii_errors", "definition": "outcomes and the type i and type ii errors", "description": "", "label": "outcomes and the type i and type ii errors"}
+{"competency_id": "outliers", "definition": "outliers", "description": "", "label": "outliers"}
+{"competency_id": "percentages_of_data", "definition": "percentages of data", "description": "", "label": "percentages of data"}
+{"competency_id": "percentiles", "definition": "percentiles", "description": "", "label": "percentiles"}
+{"competency_id": "poisson_distribution", "definition": "poisson distribution", "description": "", "label": "poisson distribution"}
+{"competency_id": "population_proportion", "definition": "population proportion", "description": "", "label": "population proportion"}
+{"competency_id": "prediction", "definition": "prediction", "description": "", "label": "prediction"}
+{"competency_id": "probability", "definition": "probability", "description": "", "label": "probability"}
+{"competency_id": "probability_distribution", "definition": "probability distribution", "description": "", "label": "probability distribution"}
+{"competency_id": "probability_distribution_function", "definition": "probability distribution function", "description": "", "label": "probability distribution function"}
+{"competency_id": "proportions", "definition": "proportions", "description": "", "label": "proportions"}
+{"competency_id": "quantitative_and_qualitative_data", "definition": "quantitative and qualitative data", "description": "", "label": "quantitative and qualitative data"}
+{"competency_id": "quartile", "definition": "quartile", "description": "", "label": "quartile"}
+{"competency_id": "quartiles", "definition": "quartiles", "description": "", "label": "quartiles"}
+{"competency_id": "random_variable", "definition": "random variable", "description": "", "label": "random variable"}
+{"competency_id": "random_variables", "definition": "random variables", "description": "", "label": "random variables"}
+{"competency_id": "right_", "definition": "right ", "description": "", "label": "right "}
+{"competency_id": "sampling", "definition": "sampling", "description": "", "label": "sampling"}
+{"competency_id": "scatter_plots", "definition": "scatter plots", "description": "", "label": "scatter plots"}
+{"competency_id": "skewness", "definition": "skewness", "description": "", "label": "skewness"}
+{"competency_id": "slope", "definition": "slope", "description": "", "label": "slope"}
+{"competency_id": "standard_deviation", "definition": "standard deviation", "description": "", "label": "standard deviation"}
+{"competency_id": "standard_error", "definition": "standard error", "description": "", "label": "standard error"}
+{"competency_id": "stem_and_leaf_graphs", "definition": "stem and leaf graphs", "description": "", "label": "stem and leaf graphs"}
+{"competency_id": "stem_and_leaf_graphs_(stemplots)", "definition": "stem and leaf graphs (stemplots)", "description": "", "label": "stem and leaf graphs (stemplots)"}
+{"competency_id": "terminology", "definition": "terminology", "description": "", "label": "terminology"}
+{"competency_id": "test_for_homogeneity", "definition": "test for homogeneity", "description": "", "label": "test for homogeneity"}
+{"competency_id": "test_of_a_single_variance", "definition": "test of a single variance", "description": "", "label": "test of a single variance"}
+{"competency_id": "test_of_independence", "definition": "test of independence", "description": "", "label": "test of independence"}
+{"competency_id": "test_of_two_variances", "definition": "test of two variances", "description": "", "label": "test of two variances"}
+{"competency_id": "testing_the_significance_of_the_correlation_coefficient", "definition": "testing the significance of the correlation coefficient", "description": "", "label": "testing the significance of the correlation coefficient"}
+{"competency_id": "the_addition_rule", "definition": "the addition rule", "description": "", "label": "the addition rule"}
+{"competency_id": "the_central_limit_theorem_for_sample_means", "definition": "the central limit theorem for sample means", "description": "", "label": "the central limit theorem for sample means"}
+{"competency_id": "the_central_limit_theorem_for_sums", "definition": "the central limit theorem for sums", "description": "", "label": "the central limit theorem for sums"}
+{"competency_id": "the_coefficient_of_determination", "definition": "the coefficient of determination", "description": "", "label": "the coefficient of determination"}
+{"competency_id": "the_correlation_coefficient_r", "definition": "the correlation coefficient r", "description": "", "label": "the correlation coefficient r"}
+{"competency_id": "the_f_distribution", "definition": "the f distribution", "description": "", "label": "the f distribution"}
+{"competency_id": "the_multiplication_rule", "definition": "the multiplication rule", "description": "", "label": "the multiplication rule"}
+{"competency_id": "the_regression_equation", "definition": "the regression equation", "description": "", "label": "the regression equation"}
+{"competency_id": "theoretical_and_empirical_probability", "definition": "theoretical and empirical probability", "description": "", "label": "theoretical and empirical probability"}
+{"competency_id": "tree_diagrams", "definition": "tree diagrams", "description": "", "label": "tree diagrams"}
+{"competency_id": "two_population_means_with_known_standard_deviations", "definition": "two population means with known standard deviations", "description": "", "label": "two population means with known standard deviations"}
+{"competency_id": "two_population_means_with_unknown_standard_deviations", "definition": "two population means with unknown standard deviations", "description": "", "label": "two population means with unknown standard deviations"}
+{"competency_id": "understanding_unimodal_and_bimodal", "definition": "understanding unimodal and bimodal", "description": "", "label": "understanding unimodal and bimodal"}
+{"competency_id": "uniform_distribution", "definition": "uniform distribution", "description": "", "label": "uniform distribution"}
+{"competency_id": "venn_diagram", "definition": "venn diagram", "description": "", "label": "venn diagram"}
+{"competency_id": "y_intercept", "definition": "y intercept", "description": "", "label": "y intercept"}
+{"competency_id": "z_scores", "definition": "z scores", "description": "", "label": "z scores"}
+{"competency_id": "“plus_four”_confidence_interval_for_p", "definition": "“plus four” confidence interval for p", "description": "", "label": "“plus four” confidence interval for p"}
