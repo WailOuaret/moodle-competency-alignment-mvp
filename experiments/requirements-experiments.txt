@@ -1,27 +1,19 @@
-# Experimental reproduction dependencies for AARECO (Python 3.10-3.12, Linux GPU or CPU).
-# Verified on Python 3.12.10 with CUDA 12.4 (RTX 4060 / UTC Linux GPU server).
-#
-# Important scikit-learn note:
-#   Use scikit-learn>=1.9.1 (verified on 1.9.1 and 1.10.0) so GroupKFold uses
-#   stable tie-ordering (np.argsort(..., kind="stable")[::-1]).
-#   scikit-learn 1.8.0 used unstable argsort and changes inner CV splits on UTC417.
-#
-# For GPU execution on Linux, install the matching CUDA build of PyTorch first, e.g.:
-#   pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+# Core numerical, evaluation, and F2 precision-filter reproduction (Mode A & Mode B)
+# Historical reference environment:
+#   Python 3.12.10 | scikit-learn 1.9.1 (also bit-identical on 1.10.0)
+#   numpy 2.5.5 | scipy 1.18.1 | rank-bm25 0.2.2 | joblib 1.6.0
+# NOTE: scikit-learn >= 1.9.1 reproduces both outer (5-fold) and inner (4-fold)
+# GroupKFold splits identically to the historical UTC417 F2 lock.
+numpy>=1.26.0
+scipy>=1.13.0
+scikit-learn>=1.9.1
+joblib>=1.4.0
+rank-bm25>=0.2.2
+jsonschema>=4.20.0
+pytest>=8.0.0
 
-numpy>=2.0,<3
-scipy>=1.14,<2
-scikit-learn>=1.9.1,<2
-joblib>=1.4,<2
-pandas>=2.2,<3
-rank-bm25>=0.2.2,<1
-requests>=2.32,<3
-python-dotenv>=1.0,<2
-beautifulsoup4>=4.12,<5
-lxml>=5,<7
-pytest>=8,<10
-
-# Dense retrieval & F2 feature computation (Mode B full reproduction):
-torch>=2.6.0,<3
-transformers>=4.48
-sentence-transformers>=3.3
+# Optional: required ONLY for Mode B fresh dense retrieval (E5-base & BGE-M3 CLS)
+# Historical reference: torch 2.6.0+cu124, transformers 5.27.0, sentence-transformers 6.3.0
+torch>=2.3.0
+transformers>=4.44.0
+sentence-transformers>=3.0.0

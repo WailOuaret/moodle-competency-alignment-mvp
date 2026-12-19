@@ -1,0 +1,36 @@
+{
+  "panel": "OATUTOR_REVISION_V1",
+  "tier": "TIER_4_PROVIDER_MAPPING_TRANSITIONS",
+  "candidate_rows_read": 7950,
+  "eligible_after_exclusions_by_stratum": {
+    "TEXT_CHANGE_STABLE_MAPPING": 147
+  },
+  "eligible_families": 123,
+  "exclusions": {
+    "bulk_commit": 7520,
+    "catalogue_unresolvable_at_commit": 283
+  },
+  "selected_transitions": {
+    "PRIMARY": 0,
+    "CONTROL": 20
+  },
+  "selected_families": {
+    "PRIMARY": 0,
+    "CONTROL": 18
+  },
+  "selected_strata": {
+    "TEXT_CHANGE_STABLE_MAPPING": 20
+  },
+  "qualifies": false,
+  "decision": "NO_ELIGIBLE_LABELLED_REVISION_PANEL",
+  "sha256": {
+    "predictor_view/revision_items.predictor.jsonl": "809a9f8d6e7237028a2bd0298b51f293c2ba335aa482af2f831c4cc72582f8b2",
+    "scorer_private/revision_refs.scorer.private.jsonl": "e5f3f1f94a8d0968902da09a9ad5b3fef6518b82c49806b112006b5d84b8e8b4"
+  },
+  "sampling": {
+    "seed": 20261212,
+    "per_family": 2,
+    "bulk_threshold": 100
+  },
+  "note": "Aggregate only. Old/new references are scorer-private; the agent did not inspect rows."
+}

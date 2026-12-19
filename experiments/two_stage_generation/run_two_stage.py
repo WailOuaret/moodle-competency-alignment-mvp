@@ -1,11 +1,16 @@
-#!/usr/bin/env python3
-"""Mode B runner for UTC417 Two-Stage Generation (T_Q_512_512, Table 3).
+"""UTC417 Two-Stage Generation runner (`T_Q_512_512`, December 5 / December 13 protocol).
 
-Stage 1 selects competency IDs (num_predict=512).
-Stage 2 extracts exact verbatim evidence strictly for the frozen Stage-1 IDs (num_predict=512).
-Supports resuming from JSONL checkpoints and evaluating additional LLMs via --model / --backend.
+Restores exact `08e12eb` historical behavior:
+  - Stage 1 (selection): `s1_prompt`, `"format": "json"`, `think=False`, `num_predict=512`
+  - Selection lock: Stage 2 is skipped when Stage 1 selects nothing; Stage 2 cannot add IDs
+    outside the frozen Stage 1 selection
+  - Stage 2 (evidence): `s2_prompt`, `"format": "json"`, `think=False`, `num_predict=512`
+  - Strict JSON decoding + literal/whitespace span anchoring (`find_literal_source_spans`)
+  - Ontology parent-drop graph processing (`d2_prefer_child`)
+  - Locked run-configuration checkpoint isolation & transport circuit breaker
+
+Requires restricted UTC417 inputs (`data/utc417/`).
 """
-
 from __future__ import annotations
 
 import argparse
@@ -15,115 +20,199 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "experiments"))
-sys.path.insert(0, str(REPO_ROOT / "experiments" / "prompts"))
-sys.path.insert(0, str(REPO_ROOT / "experiments" / "evaluation"))
+sys.path.insert(0, str(REPO_ROOT))
 
-from common_llm import PortableLLMClient, append_checkpoint, load_checkpoint  # noqa: E402
-from joint_and_twostage import SYSTEM, s1_prompt, s2_prompt  # noqa: E402
-from metrics import per_item_counts, pooled, prf  # noqa: E402
-
-
-def _extract_json(content: str | None) -> dict[str, Any] | None:
-    if not content:
-        return None
-    s = content.strip()
-    if s.startswith("```"):
-        s = "\n".join(line for line in s.splitlines() if not line.strip().startswith("```"))
-    try:
-        return json.loads(s[s.find("{") : s.rfind("}") + 1])
-    except Exception:  # noqa: BLE001
-        return None
+from experiments.common_llm import (
+    LLMClient,
+    LockedCheckpointStore,
+    RunLockConfig,
+    sha256_file,
+    sha256_text,
+)
+from experiments.common_policy import (
+    decode_llm_response,
+    evaluate_common_policy,
+    parse_evidence_rows,
+    parse_selected_ids,
+)
+from experiments.evaluation.metrics import score_predictions
+from experiments.prompts.joint_and_twostage import SYSTEM, s1_prompt, s2_prompt
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Run UTC417 Two-Stage Generation (T_Q_512_512).")
-    parser.add_argument("--data-dir", type=Path, required=True, help="Directory with ITEMS.jsonl, ONTOLOGY.json, REFERENCES.scoring_only.json")
-    parser.add_argument("--out", type=Path, required=True, help="Output JSONL checkpoint file.")
-    parser.add_argument("--backend", choices=["ollama", "openai_compatible"], default="ollama")
-    parser.add_argument("--host", type=str, default=None)
-    parser.add_argument("--model", type=str, default="qwen3.5:4b")
-    parser.add_argument("--num-predict-s1", type=int, default=512)
-    parser.add_argument("--num-predict-s2", type=int, default=512)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--limit", type=int, default=0, help="Optional item cap for smoke tests (0 = full 417).")
-    args = parser.parse_args()
+def _load_utc417(data_dir: Path) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, list[str]]]:
+    items_path = data_dir / "items.jsonl"
+    ont_path = data_dir / "ontology.json"
+    refs_path = data_dir / "references.json"
+    if not items_path.exists() or not ont_path.exists():
+        raise FileNotFoundError(
+            f"Restricted UTC417 inputs not found in {data_dir}. "
+            "UTC417 files are restricted to supervisor review and excluded from the public repository."
+        )
+    items = [json.loads(line) for line in items_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    ontology = json.loads(ont_path.read_text(encoding="utf-8"))
+    refs = json.loads(refs_path.read_text(encoding="utf-8")) if refs_path.exists() else {}
+    return items, ontology, refs
 
-    items = [json.loads(l) for l in (args.data_dir / "ITEMS.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    ont = json.loads((args.data_dir / "ONTOLOGY.json").read_text(encoding="utf-8"))
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Run UTC417 Two-Stage Generation (T_Q_512_512).")
+    ap.add_argument("--data-dir", type=Path, default=REPO_ROOT / "data" / "utc417")
+    ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "results" / "run_two_stage")
+    ap.add_argument("--backend", choices=["ollama", "openai"], default="ollama")
+    ap.add_argument("--model", default="qwen3.5:4b")
+    ap.add_argument("--host", default="http://127.0.0.1:11434")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--s1-num-predict", type=int, default=512)
+    ap.add_argument("--s2-num-predict", type=int, default=512)
+    ap.add_argument("--num-ctx", type=int, default=None)
+    ap.add_argument("--max-consecutive-transport-failures", type=int, default=5)
+    ap.add_argument("--limit", type=int, default=0, help="Optional cap on items for smoke tests (0 = all).")
+    args = ap.parse_args()
+
+    items, ontology, refs = _load_utc417(args.data_dir)
     if args.limit > 0:
         items = items[: args.limit]
 
-    done = load_checkpoint(args.out)
-    client = PortableLLMClient(backend=args.backend, model=args.model, host=args.host)
-    for it in items:
-        iid = it["item_id"]
-        ck = f"T_Q_512_512|{iid}"
-        if ck in done:
+    client = LLMClient(
+        backend=args.backend,
+        model=args.model,
+        host=args.host,
+        max_consecutive_transport_failures=args.max_consecutive_transport_failures,
+    )
+    lock_cfg = RunLockConfig(
+        experiment="utc417_two_stage_T_Q_512_512",
+        backend=args.backend,
+        model=args.model,
+        model_digest=client.model_digest,
+        prompt_hashes={
+            "system": sha256_text(SYSTEM),
+            "s1_fn": sha256_text("joint_and_twostage.s1_prompt:v1"),
+            "s2_fn": sha256_text("joint_and_twostage.s2_prompt:v1"),
+        },
+        dataset_id="utc417",
+        dataset_sha256=sha256_file(args.data_dir / "items.jsonl"),
+        retrieval_config={"candidate_source": "precomputed_ordered_candidate_ids", "graph_rule": "d2_prefer_child"},
+        generation_params={
+            "temperature": float(args.temperature),
+            "seed": int(args.seed),
+            "s1_num_predict": int(args.s1_num_predict),
+            "s2_num_predict": int(args.s2_num_predict),
+            "num_ctx": args.num_ctx,
+            "think": False,
+            "response_format": "json",
+        },
+    )
+    store = LockedCheckpointStore(args.out_dir / "T_Q_512_512.jsonl", lock_cfg, key_field="item_id")
+    done = store.load_completed()
+
+    preds: dict[str, list[str]] = {}
+    physical_calls = 0
+    for idx, item in enumerate(items, 1):
+        iid = item["item_id"]
+        if iid in done:
+            preds[iid] = done[iid].get("accepted_ids", [])
             continue
-        text = it.get("source_text") or it.get("text") or ""
-        cands = list(it.get("ordered_candidate_ids") or it["candidates"])
-        cand_set = set(cands)
-
+        p1 = s1_prompt(item["text"], item["ordered_candidate_ids"], ontology)
         r1 = client.chat(
-            [{"role": "system", "content": SYSTEM}, {"role": "user", "content": s1_prompt(text, cands, ont)}],
-            temperature=0.0,
+            system_prompt=SYSTEM,
+            user_prompt=p1,
+            temperature=args.temperature,
             seed=args.seed,
-            num_predict=args.num_predict_s1,
+            num_predict=args.s1_num_predict,
+            num_ctx=args.num_ctx,
             think=False,
+            response_format="json",
         )
-        obj1 = _extract_json(r1["content"]) if r1["status"] == "SUCCEEDED" else None
-        frozen = list(dict.fromkeys(str(x).strip() for x in ((obj1 or {}).get("selected_ids") or []) if str(x).strip() in cand_set))
+        physical_calls += 1
+        obj1, st1 = decode_llm_response(
+            content=r1.content,
+            transport_status=r1.status,
+            done_reason=r1.done_reason,
+        )
+        selected: list[str] = []
+        unauthorized: list[str] = []
+        if st1 == "VALID" and obj1 is not None:
+            selected, unauthorized, pst = parse_selected_ids(obj1, set(item["ordered_candidate_ids"]))
+            if pst != "VALID":
+                st1 = pst
 
-        ev_map: dict[str, list[str]] = {}
-        s2_status = "SKIPPED_EMPTY"
-        s2_elapsed = 0.0
-        if frozen:
+        ev: dict[str, list[str]] = {}
+        st2 = "S2_SKIPPED_EMPTY_S1"
+        p2 = ""
+        r2_telemetry: dict[str, Any] | None = None
+        if st1 == "VALID" and selected:
+            p2 = s2_prompt(item["text"], selected, ontology)
             r2 = client.chat(
-                [{"role": "system", "content": SYSTEM}, {"role": "user", "content": s2_prompt(text, frozen, ont)}],
-                temperature=0.0,
+                system_prompt=SYSTEM,
+                user_prompt=p2,
+                temperature=args.temperature,
                 seed=args.seed,
-                num_predict=args.num_predict_s2,
+                num_predict=args.s2_num_predict,
+                num_ctx=args.num_ctx,
                 think=False,
+                response_format="json",
             )
-            s2_elapsed = r2["elapsed_s"]
-            obj2 = _extract_json(r2["content"]) if r2["status"] == "SUCCEEDED" else None
-            s2_status = "VALID" if obj2 is not None else r2["status"]
-            for row in (obj2 or {}).get("evidence") or []:
-                if isinstance(row, dict):
-                    cid = str(row.get("id") or "").strip()
-                    if cid in frozen:
-                        quotes = [str(q) for q in (row.get("quotes") or []) if isinstance(q, str) and q.strip()]
-                        ev_map[cid] = [q for q in quotes if q in text]
+            physical_calls += 1
+            r2_telemetry = r2.to_telemetry_dict()
+            obj2, st2 = decode_llm_response(
+                content=r2.content,
+                transport_status=r2.status,
+                done_reason=r2.done_reason,
+            )
+            if st2 == "VALID" and obj2 is not None:
+                rows, est = parse_evidence_rows(obj2)
+                if est != "VALID" or rows is None:
+                    st2 = est
+                else:
+                    ev = rows
+                    for cid in selected:
+                        ev.setdefault(cid, [])
 
-        accepted = [cid for cid in frozen if ev_map.get(cid)]
+        if st1 == "VALID":
+            final_anchors, ledger, pre_graph_ids, final_ids = evaluate_common_policy(item, selected, ev, ontology)
+        else:
+            final_anchors, ledger, pre_graph_ids, final_ids = {}, [], [], []
+
         rec = {
-            "checkpoint_key": ck,
-            "arm": "T_Q_512_512",
-            "model": args.model,
             "item_id": iid,
-            "group_id": it.get("group_id"),
-            "s1_status": "VALID" if obj1 is not None else r1["status"],
-            "s2_status": s2_status,
-            "selected_ids": frozen,
-            "accepted_ids": accepted,
-            "evidence": {cid: ev_map.get(cid, []) for cid in frozen},
-            "elapsed_s_s1": r1["elapsed_s"],
-            "elapsed_s_s2": s2_elapsed,
+            "group_id": item.get("group_id"),
+            "arm": "T_Q_512_512",
+            "s1_status": st1,
+            "s2_status": st2,
+            "selected_ids": selected,
+            "unauthorized_ids": unauthorized,
+            "evidence": ev,
+            "pre_graph_ids": pre_graph_ids,
+            "accepted_ids": final_ids,
+            "final_anchors": final_anchors,
+            "ledger": ledger,
+            "prompt_s1_sha256": sha256_text(p1),
+            "prompt_s2_sha256": sha256_text(p2) if p2 else None,
+            "telemetry_s1": r1.to_telemetry_dict(),
+            "telemetry_s2": r2_telemetry,
         }
-        append_checkpoint(args.out, rec)
-        done[ck] = rec
+        store.append(rec)
+        preds[iid] = final_ids
+        if idx % 25 == 0 or idx == len(items):
+            print(
+                f"[two_stage] {idx}/{len(items)} s1={st1} s2={st2} "
+                f"selected={len(selected)} accepted={len(final_ids)}"
+            )
 
-    refs_path = args.data_dir / "REFERENCES.scoring_only.json"
-    if refs_path.exists():
-        refs = {k: set(v) for k, v in json.loads(refs_path.read_text(encoding="utf-8")).items()}
-        iids = [it["item_id"] for it in items]
-        preds = {iid: done[f"T_Q_512_512|{iid}"]["accepted_ids"] for iid in iids}
-        c = per_item_counts(preds, refs, iids)
-        tp, fp, fn = pooled(c, iids)
-        p, r, f1 = prf(tp, fp, fn)
-        print(json.dumps({"arm": "T_Q_512_512", "model": args.model, "n": len(iids), "tp": tp, "fp": fp, "fn": fn, "p": round(p, 4), "r": round(r, 4), "f1": round(f1, 4)}, indent=2))
+    summary: dict[str, Any] = {
+        "arm": "T_Q_512_512",
+        "items_run": len(items),
+        "new_physical_calls": physical_calls,
+        "run_lock": lock_cfg.to_dict(),
+    }
+    if refs:
+        subset_refs = {it["item_id"]: refs[it["item_id"]] for it in items if it["item_id"] in refs}
+        summary["metrics"] = score_predictions(preds, subset_refs)
+    (args.out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

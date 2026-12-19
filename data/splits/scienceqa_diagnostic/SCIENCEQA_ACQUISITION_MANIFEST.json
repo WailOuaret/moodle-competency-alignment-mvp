@@ -1,0 +1,37 @@
+{
+  "dataset": "ScienceQA",
+  "dataset_revision": "f18b0a70359ebfb41f658fd564208d0355b013f4",
+  "license": "CC BY-SA 4.0, pinned dataset card declared",
+  "files": [
+    {
+      "path": "train.parquet",
+      "sha256": "62c90a28e3fb1bc0ad7bbcab1ac62b483ae6758291a655944d8f494bf6445745",
+      "sha_recorded_at_acquisition": true
+    },
+    {
+      "path": "test.parquet",
+      "sha256": "235e92d1f30155266df76bc9f28fc6e4fcb6bec2c6a8c7d67f9086ea6b392a84",
+      "sha_recorded_at_acquisition": true
+    },
+    {
+      "path": "01_sources/upstream/scienceqa_dataset_card.md",
+      "sha256": "3729fae304968ed8b9917b41034412aa142fb4760e2bfdab3dfe67a7fd78a17a"
+    },
+    {
+      "path": "01_sources/upstream/scienceqa_hf_metadata.json",
+      "sha256": "e8bd0b4c0d0dfdbb7b24e02a913af3f80ade4efc56ae553175bd614a9390cb02"
+    },
+    {
+      "path": "01_sources/upstream/scienceqa_revision.json",
+      "sha256": "e8bd0b4c0d0dfdbb7b24e02a913af3f80ade4efc56ae553175bd614a9390cb02"
+    },
+    {
+      "path": "01_sources/upstream/scienceqa_commit.json",
+      "sha256": "5ef5baed6b64895955075ade8af33d8cc4100e5733095fa098ad3a8c60e6c04d"
+    }
+  ],
+  "official_code_repo": "https://github.com/lupantech/ScienceQA",
+  "official_code_commit": "2cbf8318e07b9ece895bb2ae605e71e38d623264",
+  "label_provenance": "paper reports IXL-sourced questions, heuristic field construction plus author manual corrections",
+  "status": "ACQUIRED_STEWARD_ONLY; schema single-string skill; not eligible for multilabel primary"
+}

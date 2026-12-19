@@ -190,21 +190,23 @@ for item in response.json()["suggestions"]:
 
 ## Reproducing Experiments
 
-See [`experiments/README.md`](experiments/README.md) for the complete Table 3–6 mapping, Linux GPU server setup, and instructions for evaluating additional LLMs (Ollama or OpenAI-compatible vLLM/TGI).
+See [`experiments/README.md`](experiments/README.md) for the exact December 13 PDF section and unnumbered table mapping, environment pins, checkpoint isolation rules, and Mode B fresh-inference commands (Ollama or OpenAI-compatible endpoints).
 
 ```bash
-# 1. Mode A — Archived-result reproduction (Tables 3–6, no LLM inference):
-#    Verifies the frozen F2 SHA-256, parity checks, and all 3 OATutor panels (Table 5).
-#    Automatically reproduces UTC417 (Tables 3a, 3b, 4) and P6 (Table 3c) when
-#    authorized data/utc417/ and data/evidence_recovery/ are present (supervisor ZIP).
-python3 experiments/evaluation/reproduce_tables.py --out-dir results/reproduced_dec13 --retrain-full-dev
+# 1. Mode A — Archived-result reproduction (zero LLM calls, ~3 seconds):
+#    Verifies the frozen F2 SHA-256, parity checks, all 3 OATutor panels,
+#    ScienceQA diagnostic, and OATutor 20-transition revision control.
+#    Automatically reproduces UTC417 and P6 tables when authorized data/utc417/
+#    and data/evidence_recovery/ are present (supervisor ZIP).
+bash experiments/run_all.sh
 
-# 2. Mode B — Full experimental reproduction (default qwen3.5:4b or pluggable --model):
-bash experiments/run_all.sh --mode full --model qwen3.5:4b --backend ollama --device cuda
+# 2. Mode B — Fresh external validation with a local Ollama or OpenAI-compatible LLM:
+python3 experiments/external_validation/run_oatutor_panel.py \
+  --panel college_algebra --mode full --model qwen3.5:4b --out-dir results/run_oatutor_ca
 
-# 3. Verify frozen F2 model artifact & parity tests:
+# 3. Verify frozen F2 model artifact & contract tests:
 python3 experiments/f2_filtering/train_and_eval_f2.py --verify-artifact
-pytest tests/research/test_f2_artifact_parity.py tests/research/test_f2_rank_features.py tests/research/test_f2_runtime.py tests/research/test_lock_contract.py -v
+pytest tests/research/test_f2_artifact_parity.py tests/research/test_f2_rank_features.py tests/research/test_f2_runtime.py tests/research/test_lock_contract.py tests/research/test_locked_policy_contract.py tests/research/test_reproducibility_contracts.py -v
 
 # 4. Run full repository test suite & deterministic MVP checks:
 pytest -q

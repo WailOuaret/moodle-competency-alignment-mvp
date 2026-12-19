@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Corrected ID-keyed F2 precision filtering: artifact verification, nested OOF training, and full-dev freezing.
 
-Reproduces the corrected UTC417 grouped OOF results (Table 4, Dec 13 update) bit-for-bit:
+Reproduces the corrected UTC417 grouped OOF results (Dec 13 update, Sec. 2 unnumbered table) bit-for-bit:
   - B-LBG-C matched baseline: TP=269, FP=449, FN=76, P=0.3747, R=0.7797, micro-F1=0.5061
   - B-LBG-C + corrected F2:   TP=259, FP=255, FN=86, P=0.5039, R=0.7507, micro-F1=0.6030267753
     Delta = +0.0969 [0.0639, 0.1351] (20,000-draw paired group bootstrap, seed 20261209)
@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import sklearn
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
@@ -206,17 +207,27 @@ def _fit_inner_grid(
     refs: dict[str, set[str]],
     onto: dict[str, Any],
     base_map: dict[str, dict[str, set[str]]],
-) -> tuple[float, float, float]:
+) -> tuple[float, float, float, list[list[str]]]:
     """Exact 4-fold inner GroupKFold selection over C in {0.1, 1, 10} and threshold in {0.30..0.70}."""
     train_items = {meta[i]["item_id"] for i in train}
     train_refs = {i: refs[i] for i in train_items}
     train_bases = {arm: {i: p.get(i, set()) for i in train_items} for arm, p in base_map.items()}
     inner = GroupKFold(4)
+    gg = groups[train]
+    inner_splits = list(inner.split(train, y[train], gg))
+    # Verify strict group disjointness across every inner fold
+    inner_val_groups: list[list[str]] = []
+    for a, b in inner_splits:
+        tr_g = set(gg[a].tolist())
+        va_g = set(gg[b].tolist())
+        if not tr_g.isdisjoint(va_g):
+            raise AssertionError(f"Inner GroupKFold leakage detected: {tr_g & va_g}")
+        inner_val_groups.append(sorted(va_g))
+
     candidates = []
     for c in (0.1, 1.0, 10.0):
         oof = np.full(len(train), np.nan)
-        gg = groups[train]
-        for a, b in inner.split(train, y[train], gg):
+        for a, b in inner_splits:
             tr, va = train[a], train[b]
             m = _fit_estimator(c, X[tr], y[tr])
             oof[b] = m.predict_proba(X[va])[:, list(m.classes_).index(1)]
@@ -233,7 +244,7 @@ def _fit_inner_grid(
             key = (float(np.mean(ds)), -c, -abs(t - 0.5))
             candidates.append((key, c, t))
     best_key, best_c, best_t = max(candidates, key=lambda z: z[0])
-    return best_c, best_t, float(best_key[0])
+    return best_c, best_t, float(best_key[0]), inner_val_groups
 
 
 def reproduce_utc417_f2(
@@ -244,7 +255,7 @@ def reproduce_utc417_f2(
     retrain_full_dev: bool = False,
     out_model: Path | None = None,
 ) -> dict[str, Any]:
-    """Reproduce corrected ID-keyed UTC417 F2 nested OOF (Table 4) and optionally verify full-dev refit."""
+    """Reproduce corrected ID-keyed UTC417 F2 nested OOF (Dec 13 update, Sec. 2) and optionally verify full-dev refit."""
     items = {r["item_id"]: r for r in _load_jsonl(utc_dir / "PREDICTOR_ITEMS.jsonl")}
     bilingual = {r["item_id"]: r for r in _load_jsonl(utc_dir / "RANKINGS_BILINGUAL.jsonl")}
     onto = json.loads((utc_dir / "ONTOLOGY.json").read_text(encoding="utf-8"))
@@ -279,23 +290,39 @@ def reproduce_utc417_f2(
                 cid for cid, entry in (row.get("evidence") or {}).items() if entry.get("accept") and entry.get("spans")
             }
 
-    # Build exact outer folds from locked fold assignments (identical to GroupKFold(5) on sklearn >= 1.9.1)
+    # Build exact outer folds from locked fold assignments & verify live GroupKFold(5) parity
     splits: list[tuple[np.ndarray, np.ndarray]] = []
+    locked_outer_sets: list[set[str]] = []
     for fold_num in range(1, 6):
         test_g = set(fold_lock[fold_num]["test_groups"])
+        locked_outer_sets.append(test_g)
         te = np.flatnonzero(np.isin(groups, list(test_g)))
         tr = np.flatnonzero(~np.isin(groups, list(test_g)))
+        if not set(groups[tr].tolist()).isdisjoint(set(groups[te].tolist())):
+            raise AssertionError(f"Outer fold {fold_num} group leakage detected")
         splits.append((tr, te))
+
+    live_outer_sets = [set(groups[te].tolist()) for _, te in GroupKFold(5).split(X, y, groups)]
+    outer_matches_live_sklearn = sorted(map(sorted, live_outer_sets)) == sorted(map(sorted, locked_outer_sets))
 
     oof_prob = np.full(len(y), np.nan)
     oof_thr = np.full(len(y), np.nan)
     fold_summary = []
     for fold_num, (tr, te) in enumerate(splits, 1):
-        c, thr, inner_f1 = _fit_inner_grid(X, y, groups, tr, meta, refs, onto, inner_bases)
+        c, thr, inner_f1, inner_val_groups = _fit_inner_grid(X, y, groups, tr, meta, refs, onto, inner_bases)
         m = _fit_estimator(c, X[tr], y[tr])
         oof_prob[te] = m.predict_proba(X[te])[:, 1]
         oof_thr[te] = thr
-        fold_summary.append({"fold": fold_num, "C": c, "threshold": thr, "inner_mean_f1": round(inner_f1, 6)})
+        fold_summary.append(
+            {
+                "fold": fold_num,
+                "C": c,
+                "threshold": thr,
+                "inner_mean_f1": round(inner_f1, 6),
+                "n_inner_folds": len(inner_val_groups),
+                "inner_val_groups": inner_val_groups,
+            }
+        )
 
     score_index = {(r["item_id"], r["candidate_id"]): i for i, r in enumerate(meta)}
     historical_legacy = {
@@ -341,12 +368,16 @@ def reproduce_utc417_f2(
         "n_items": len(items),
         "n_pairs": len(y),
         "n_groups": len(set(groups)),
+        "sklearn_version": sklearn.__version__,
+        "outer_cv_matches_live_sklearn_groupkfold": outer_matches_live_sklearn,
         "folds": fold_summary,
         "arms": arms_out,
     }
 
     if retrain_full_dev:
-        c_full, thr_full, inner_full = _fit_inner_grid(X, y, groups, np.arange(len(y)), meta, refs, onto, inner_bases)
+        c_full, thr_full, inner_full, inner_full_groups = _fit_inner_grid(
+            X, y, groups, np.arange(len(y)), meta, refs, onto, inner_bases
+        )
         m_full = _fit_estimator(c_full, X, y)
         imp, sc, clf = list(m_full.named_steps.values())
         frozen = FrozenF2.load(artifact_path, EXPECTED_ARTIFACT_SHA256)
@@ -355,6 +386,7 @@ def reproduce_utc417_f2(
             "C": c_full,
             "threshold": thr_full,
             "inner_mean_f1": round(inner_full, 6),
+            "inner_val_groups": inner_full_groups,
             "max_abs_probability_diff": max_prob_err,
             "exact_parity_within_1e12": max_prob_err <= 1e-12,
         }

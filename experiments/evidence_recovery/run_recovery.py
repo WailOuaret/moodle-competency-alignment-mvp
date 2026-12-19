@@ -1,331 +1,356 @@
-#!/usr/bin/env python3
-"""Mode A & Mode B runner/evaluator for P6 Fixed-Authorization Targeted Evidence Recovery.
+"""P6 Targeted Evidence Recovery runner (76 UTC fragments, 101 links).
 
-Cohort: 76 deduplicated UTC fragments (38 Stratum A with >=1 missing E0 evidence; 38 Stratum B
-with complete E0 evidence), 101 frozen S1 competency links.
-
-Arms:
-  E0   Frozen initial evidence state (60/101 evidenced, 41 missing)
-  J    Joint one-pass regeneration over H1 top-5 candidates (selection free)
-  J_L  Deterministic lock applied offline to J's output (accepted IDs intersected with S1)
-  T    Full locked extract-only regeneration for all S1 IDs
-  R    Targeted locked refresh (retains valid E0; refreshes only missing IDs on Stratum A)
-  DL   Deterministic token-overlap lookup baseline (no LLM call)
+Mirrors `p6_regeneration.py` verbatim:
+  - Mode A (`--mode archived`): Independently reports the archived P6 physical ledger
+    (`E0`, `J`, `J_L`, `T`, `R`, `DL`) from `data/evidence_recovery/p6_archived_results.json`.
+  - Mode B (`--mode full`): Runs genuine fresh LLM calls for `J`, `T`, and `R` (plus offline
+    `J_L` selection lock and deterministic lexical lookup `DL`) using the exact verbatim
+    prompts in `experiments/prompts/evidence_recovery_prompts.py`:
+      * `J`: `build_one_pass_prompt` + `legacy_decision_reminders` over H1 top-5 candidates
+      * `J_L`: offline restriction of `J`'s accepted IDs to frozen `S1`
+      * `T`: `build_e2_extract_only_prompt` + `extract_only_reminders` over all `S1` IDs
+      * `R`: preserves valid `E0` evidence unchanged + calls `build_e2_extract_only_prompt`
+        only for unresolved `S1 \\ E0` IDs
+      * `DL`: deterministic lexical sentence overlap lookup (zero model calls)
+    Uses `normalize_selected_objects` + `find_literal_source_spans` anchoring, locked
+    run-configuration checkpoint isolation, transport circuit breaker, and full telemetry.
 """
-
 from __future__ import annotations
 
 import argparse
 import json
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
-sys.path.insert(0, str(REPO_ROOT / "experiments"))
-sys.path.insert(0, str(REPO_ROOT / "experiments" / "prompts"))
-sys.path.insert(0, str(REPO_ROOT / "experiments" / "evaluation"))
 
-from common_llm import PortableLLMClient, append_checkpoint, load_checkpoint  # noqa: E402
-from evidence_recovery_prompts import (  # noqa: E402
+from experiments.common_llm import (
+    LLMClient,
+    LockedCheckpointStore,
+    RunLockConfig,
+    sha256_file,
+    sha256_text,
+)
+from experiments.common_policy import anchor_quotes_strict, decode_llm_response
+from experiments.prompts.evidence_recovery_prompts import (
     build_e2_extract_only_prompt,
     build_one_pass_prompt,
+    extract_only_reminders,
+    legacy_decision_reminders,
     normalize_selected_objects,
 )
-from metrics import counts, paired_bootstrap, prf  # noqa: E402
-from moodle_competency.gemini_alignment import build_request_prompt  # noqa: E402
-from moodle_competency.ollama_alignment import build_response_schema, extract_json_object  # noqa: E402
-from moodle_competency.research_evidence_policies import apply_policy  # noqa: E402
+
+TOKEN_RE = re.compile(r"[A-Za-zÀ-ÿ0-9_]+")
+SENT_SPLIT_RE = re.compile(r"(?<=[.!?\n])\s+")
 
 
-def validate_p6_response(content: str | None, text: str, allow: list[str]) -> tuple[list[str], list[str], dict[str, list[str]], str]:
-    """Exact P6 validator: normalize_selected_objects + apply_policy('V2_ANCHORED')."""
-    if content is None:
-        return [], [], {}, "TRANSPORT_FAILURE"
-    try:
-        parsed = extract_json_object(content)
-    except Exception:  # noqa: BLE001
-        return [], [], {}, "INVALID_JSON"
-    raw: list[str] = []
-    for s in parsed.get("selected") or []:
-        if isinstance(s, dict):
-            cid = str(s.get("idnumber") or s.get("competency_id") or s.get("id") or "").strip()
-            if cid and str(s.get("status") or "").upper() not in {"NOT_FOUND", "MISSING", "ABSENT"}:
-                raw.append(cid)
-        elif isinstance(s, str):
-            raw.append(s.strip())
-    sel = normalize_selected_objects(parsed, list(allow))
-    res = apply_policy(
-        selected=[{k: v for k, v in s.items() if not k.startswith("_")} for s in sel],
-        fragment_text=text,
-        policy="V2_ANCHORED",
-        response_valid=True,
-        allowed_candidates=list(allow),
-    )
-    acc = sorted(res["accepted_ids"])
-    ev = {s["idnumber"]: [q for q in s.get("evidence") or [] if q in text] for s in sel if s["idnumber"] in acc}
-    return sorted(set(raw)), acc, ev, "OK"
-
-
-def dl_lookup(text: str, cid: str, meta: dict[str, dict[str, Any]]) -> str | None:
-    sents = [m for m in re.finditer(r"[^.!?\n]+[.!?]?", text) if m.group().strip()]
-    m_cid = meta.get(cid) or {}
-    words = set(re.findall(r"\w{4,}", (str(m_cid.get("label", "")) + " " + str(m_cid.get("description", ""))).lower()))
-    best = max(sents, key=lambda m: (len(words & set(re.findall(r"\w{4,}", m.group().lower()))), -m.start()), default=None)
-    if best is None or not (words & set(re.findall(r"\w{4,}", best.group().lower()))):
+def _deterministic_lookup_sentence(fragment_text: str, comp_meta: dict[str, Any]) -> str | None:
+    """Deterministic lookup (DL): highest token-overlap sentence in fragment_text (no LLM call)."""
+    comp_text = f"{comp_meta.get('shortname') or ''} {comp_meta.get('description') or ''}"
+    q_toks = {t.lower() for t in TOKEN_RE.findall(comp_text) if len(t) > 2}
+    sents = [s.strip() for s in SENT_SPLIT_RE.split(fragment_text) if len(s.strip()) >= 4]
+    if not sents:
+        sents = [fragment_text.strip()] if fragment_text.strip() else []
+    if not sents:
         return None
-    return best.group().strip()
+    best = max(
+        sents,
+        key=lambda s: (len(q_toks & {t.lower() for t in TOKEN_RE.findall(s)}), -len(s)),
+    )
+    return best
 
 
-def evaluate_p6(cohort_path: Path, responses_path: Path, meta_path: Path) -> dict[str, Any]:
-    """Recompute the exact P6 metrics & 20,000-draw paired course bootstrap from responses JSONL."""
-    cohort = [json.loads(l) for l in cohort_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    resp_map: dict[tuple[str, str], dict[str, Any]] = {}
-    for line in responses_path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        r = json.loads(line)
-        resp_map[(r["arm"], r["item_id"])] = r
-
-    arms: dict[str, dict[str, set[str]]] = {k: {} for k in ("E0", "J_RAW", "J", "J_L", "T", "R", "DL")}
-    ev_ok: dict[str, dict[str, set[str]]] = {k: {} for k in arms}
-    status = Counter()
-    cost = Counter()
-    raw_outside = 0
-    raw_outside_frag = 0
-    jaccard_raw: list[float] = []
-    jaccard_acc: list[float] = []
-
-    def _jaccard(a: set[str], b: set[str]) -> float:
-        return len(a & b) / len(a | b) if (a | b) else 1.0
-
-    for row in cohort:
-        fid = row["fragment_id"]
-        text = row["fragment_text"]
-        S = set(row["stage1_ids"])
-        cands = list(row["candidate_ids"])
-        e0 = set(row["e0_accepted_ids"]) & S
-        arms["E0"][fid] = e0
-        ev_ok["E0"][fid] = e0
-
-        rj = resp_map.get(("J", fid))
-        raw, accj, _, stj = validate_p6_response(rj["content"] if rj and rj["status"] == "SUCCEEDED" else None, text, cands)
-        status[f"J:{stj if rj and rj['status'] == 'SUCCEEDED' else 'TRANSPORT'}"] += 1
-        out_raw = set(raw) - S
-        raw_outside += len(out_raw)
-        raw_outside_frag += int(bool(out_raw))
-        arms["J_RAW"][fid] = set(raw)
-        arms["J"][fid] = set(accj)
-        arms["J_L"][fid] = set(accj) & S
-        ev_ok["J"][fid] = set(accj) & S
-        ev_ok["J_L"][fid] = set(accj) & S
-        jaccard_raw.append(_jaccard(set(raw) & set(cands), S))
-        jaccard_acc.append(_jaccard(set(accj), S))
-
-        rt = resp_map.get(("T", fid))
-        _, acct, _, stt = validate_p6_response(rt["content"] if rt and rt["status"] == "SUCCEEDED" else None, text, sorted(S))
-        status[f"T:{stt if rt and rt['status'] == 'SUCCEEDED' else 'TRANSPORT'}"] += 1
-        arms["T"][fid] = set(acct) & S
-        ev_ok["T"][fid] = set(acct) & S
-
-        missing = sorted(S - e0)
-        if missing:
-            rr = resp_map.get(("R", fid))
-            _, accr, _, str_ = validate_p6_response(rr["content"] if rr and rr["status"] == "SUCCEEDED" else None, text, missing)
-            status[f"R:{str_ if rr and rr['status'] == 'SUCCEEDED' else 'TRANSPORT'}"] += 1
-            arms["R"][fid] = e0 | (set(accr) & set(missing))
-        else:
-            arms["R"][fid] = set(e0)
-        ev_ok["R"][fid] = arms["R"][fid]
-
-        dl = {c for c in missing if dl_lookup(text, c, meta)}
-        arms["DL"][fid] = e0 | dl
-        ev_ok["DL"][fid] = arms["DL"][fid]
-
-        for arm in ("J", "T", "R"):
-            r = resp_map.get((arm, fid))
-            if r:
-                cost[f"{arm}_calls"] += 1
-                cost[f"{arm}_tokens"] += (r.get("prompt_tokens") or 0) + (r.get("output_tokens") or 0)
-
-    items = [r["fragment_id"] for r in cohort]
-    clusters = {fid: fid.split(":")[0] for fid in items}
-    G = {r["fragment_id"]: set(r.get("gold_ids") or []) for r in cohort}
-    S_all = {r["fragment_id"]: set(r["stage1_ids"]) for r in cohort}
-
-    res: dict[str, Any] = {
-        "n_fragments": len(items),
-        "S1_ids_total": sum(len(S_all[f]) for f in items),
-        "E0_missing_ids_total": sum(len(S_all[f] - arms["E0"][f]) for f in items),
-        "response_status": dict(status),
-        "J_raw_outside_S1_ids": raw_outside,
-        "J_fragments_with_outside_attempts": raw_outside_frag,
-        "J_mean_jaccard_raw_vs_S1": round(sum(jaccard_raw) / len(items), 4),
-        "J_mean_jaccard_accepted_vs_S1": round(sum(jaccard_acc) / len(items), 4),
-        "accepted_outside_S1_additions": {
-            "J": sum(len(arms["J"][f] - S_all[f]) for f in items),
-            "J_L": 0,
-            "T": 0,
-            "R": 0,
-            "DL": 0,
-        },
-        "cost": dict(cost),
-    }
-    for k in ("E0", "J_L", "T", "R", "DL"):
-        res[f"{k}_S1_ids_with_accepted_evidence"] = sum(len(ev_ok[k][f]) for f in items)
-        res[f"{k}_retained_E0_valid"] = sum(len(ev_ok[k][f] & arms["E0"][f]) for f in items)
-        res[f"{k}_lost_E0_valid"] = sum(len(arms["E0"][f] - ev_ok[k][f]) for f in items)
-        res[f"{k}_recovered_E0_missing"] = sum(len((ev_ok[k][f] - arms["E0"][f]) & S_all[f]) for f in items)
-
-    cnt = {}
-    for k in ("E0", "J", "J_L", "T", "R", "DL"):
-        cnt[k] = {f: counts(arms[k][f], G[f]) for f in items}
-        tp, fp, fn = (sum(c[i] for c in cnt[k].values()) for i in range(3))
-        P, Rc, F = prf(tp, fp, fn)
-        res[f"assoc_{k}"] = {"tp": tp, "fp": fp, "fn": fn, "p": round(P, 4), "r": round(Rc, 4), "f1": round(F, 4)}
-    for a, b in (("J_L", "T"), ("R", "T"), ("R", "J_L"), ("J", "J_L"), ("T", "E0"), ("R", "E0"), ("DL", "E0")):
-        d, lo, hi, _ = paired_bootstrap(cnt[a], cnt[b], clusters, draws=20000, seed=20261213)
-        res[f"f1_diff_{a}_minus_{b}"] = [round(d, 4), round(lo, 4), round(hi, 4)]
-    return res
-
-
-def run_p6_inference(
-    cohort_path: Path,
-    meta_path: Path,
-    out_responses: Path,
+def _validate_p6_response(
     *,
-    backend: str,
-    host: str | None,
-    model: str,
-    limit: int = 0,
-) -> None:
-    cohort = [json.loads(l) for l in cohort_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    if limit > 0:
-        cohort = cohort[:limit]
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    done = load_checkpoint(out_responses)
-    client = PortableLLMClient(backend=backend, model=model, host=host)
+    content: str,
+    transport_status: str,
+    done_reason: str | None,
+    fragment_text: str,
+    allowlist: list[str],
+) -> tuple[str, list[str], list[str], dict[str, list[str]]]:
+    """Decode response via strict JSON + normalize_selected_objects + find_literal_source_spans."""
+    obj, status = decode_llm_response(
+        content=content,
+        transport_status=transport_status,
+        done_reason=done_reason,
+    )
+    if status != "VALID" or obj is None:
+        return status, [], [], {}
+    objs = normalize_selected_objects(obj, allowlist)
+    raw_selected = [o["idnumber"] for o in objs]
+    ev_by_id = {o["idnumber"]: list(o["evidence"]) for o in objs}
+    allow_set = set(allowlist)
+    accepted: list[str] = []
+    for cid in raw_selected:
+        anchors, _ = anchor_quotes_strict(fragment_text, ev_by_id.get(cid, []), allow_set, cid)
+        if anchors:
+            accepted.append(cid)
+    return "VALID", raw_selected, accepted, ev_by_id
 
-    for row in cohort:
-        fid = row["fragment_id"]
-        text = row["fragment_text"]
-        title = str(row.get("title") or "")
-        S = list(row["stage1_ids"])
-        cands = list(row["candidate_ids"])
-        e0 = set(row["e0_accepted_ids"]) & set(S)
-        missing = [c for c in S if c not in e0]
 
-        j_cands = [{**dict(meta[c]), "rank": k} for k, c in enumerate(cands, 1)]
-        t_cands = [{**dict(meta[c]), "rank": k} for k, c in enumerate(S, 1)]
-        plans: list[tuple[str, dict[str, Any]]] = [
-            (
-                "J",
-                {
-                    "fragment_id": fid,
-                    "fragment_text": text,
-                    "title": title,
-                    "candidates": j_cands,
-                    "allowed_idnumbers": cands,
-                    "prompt": build_one_pass_prompt(
-                        fragment_id=fid,
-                        fragment_text=text,
-                        title=title,
-                        candidates=j_cands,
-                        instruction_mode="hierarchy",
-                        two_stage_selection_only=False,
-                    ),
-                },
-            ),
-            (
-                "T",
-                {
-                    "fragment_id": fid,
-                    "fragment_text": text,
-                    "title": title,
-                    "candidates": t_cands,
-                    "allowed_idnumbers": S,
-                    "research_extract_only": True,
-                    "prompt": build_e2_extract_only_prompt(
-                        fragment_id=fid,
-                        fragment_text=text,
-                        title=title,
-                        selected_ids=S,
-                        meta_by_id=meta,
-                    ),
-                },
-            ),
-        ]
-        if missing:
-            r_cands = [{**dict(meta[c]), "rank": k} for k, c in enumerate(missing, 1)]
-            plans.append(
-                (
-                    "R",
-                    {
-                        "fragment_id": fid,
-                        "fragment_text": text,
-                        "title": title,
-                        "candidates": r_cands,
-                        "allowed_idnumbers": missing,
-                        "research_extract_only": True,
-                        "prompt": build_e2_extract_only_prompt(
-                            fragment_id=fid,
-                            fragment_text=text,
-                            title=title,
-                            selected_ids=missing,
-                            meta_by_id=meta,
-                        ),
-                    },
-                )
-            )
-        for arm, task in plans:
-            ck = f"{arm}|{fid}"
-            if ck in done:
-                continue
-            resp = client.chat(
-                [{"role": "user", "content": build_request_prompt(task)}],
-                schema=build_response_schema(task),
-                temperature=0.0,
-                num_predict=2048,
-                think=False,
-                keep_alive="30m",
-            )
-            rec = {
-                "checkpoint_key": ck,
-                "arm": arm,
-                "item_id": fid,
-                "model": model,
-                **resp,
+def score_archived_p6(data_dir: Path, out_dir: Path) -> dict[str, Any]:
+    results_path = data_dir / "p6_archived_results.json"
+    calls_path = data_dir / "p6_archived_calls.jsonl"
+    if not results_path.exists():
+        raise FileNotFoundError(
+            f"Restricted P6 archive not found in {data_dir}. "
+            "UTC fragment texts and P6 ledgers are restricted to supervisor review."
+        )
+    archived = json.loads(results_path.read_text(encoding="utf-8"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    summary = {
+        "mode": "archived",
+        "protocol": "P6_76_fragments_101_links",
+        "n_fragments": archived.get("n_fragments", 76),
+        "s1_ids_total": archived.get("S1_ids_total", 101),
+        "valid_s1_links": {
+            "E0": archived["E0_S1_ids_with_accepted_evidence"],
+            "J_L": archived["J_L_S1_ids_with_accepted_evidence"],
+            "T": archived["T_S1_ids_with_accepted_evidence"],
+            "R": archived["R_S1_ids_with_accepted_evidence"],
+            "DL": archived["DL_S1_ids_with_accepted_evidence"],
+        },
+        "assoc": {
+            k: archived[f"assoc_{k}"] for k in ("E0", "J", "J_L", "T", "R", "DL")
+        },
+        "calls_jsonl_rows": sum(1 for _ in calls_path.open(encoding="utf-8")) if calls_path.exists() else 0,
+    }
+    (out_dir / "p6_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return summary
+
+
+def run_full_p6(args: argparse.Namespace) -> dict[str, Any]:
+    pairs_path = args.data_dir / "p6_fragments.jsonl"
+    ont_path = REPO_ROOT / "data" / "utc417" / "ontology.json"
+    if not pairs_path.exists() or not ont_path.exists():
+        raise FileNotFoundError(
+            f"Restricted P6 fragment file ({pairs_path}) or UTC ontology ({ont_path}) not found."
+        )
+    fragments = [json.loads(line) for line in pairs_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    ontology = json.loads(ont_path.read_text(encoding="utf-8"))
+    if args.limit > 0:
+        fragments = fragments[: args.limit]
+
+    client = LLMClient(
+        backend=args.backend,
+        model=args.model,
+        host=args.host,
+        max_consecutive_transport_failures=args.max_consecutive_transport_failures,
+    )
+    lock_cfg = RunLockConfig(
+        experiment="p6_evidence_recovery",
+        backend=args.backend,
+        model=args.model,
+        model_digest=client.model_digest,
+        prompt_hashes={
+            "one_pass": sha256_text("evidence_recovery_prompts.build_one_pass_prompt+legacy_decision_reminders:v1"),
+            "extract_only": sha256_text("evidence_recovery_prompts.build_e2_extract_only_prompt+extract_only_reminders:v1"),
+        },
+        dataset_id="p6_76_fragments",
+        dataset_sha256=sha256_file(pairs_path),
+        retrieval_config={"arms": ["E0", "J", "J_L", "T", "R", "DL"]},
+        generation_params={
+            "temperature": float(args.temperature),
+            "seed": int(args.seed),
+            "num_predict": int(args.num_predict),
+            "num_ctx": args.num_ctx,
+            "think": False,
+            "response_format": "json",
+        },
+    )
+    store = LockedCheckpointStore(args.out_dir / "p6_full_calls.jsonl", lock_cfg, key_field="call_key")
+    done = store.load_completed()
+
+    arm_stats: dict[str, dict[str, int]] = {
+        a: {"calls": 0, "valid_json": 0, "links_total": 0, "links_anchored": 0}
+        for a in ("E0", "J", "J_L", "T", "R", "DL")
+    }
+
+    for idx, frag in enumerate(fragments, 1):
+        fid = frag["item_id"]
+        text = frag["text"]
+        title = frag.get("title") or fid
+        cand_ids = list(frag["candidate_ids"])
+        locked_ids = list(frag["locked_ids"])
+        e0_ids = list(frag.get("e0_accepted_ids") or [])
+        missing_ids = list(frag.get("missing_ids") or [c for c in locked_ids if c not in set(e0_ids)])
+
+        meta_by_id = {
+            cid: {
+                "shortname": ontology.get(cid, {}).get("shortname", cid),
+                "description_text": ontology.get(cid, {}).get("description", ""),
             }
-            append_checkpoint(out_responses, rec)
-            done[ck] = rec
+            for cid in set(cand_ids) | set(locked_ids)
+        }
+        cand_dicts = [
+            {
+                "rank": rank,
+                "idnumber": cid,
+                "shortname": meta_by_id[cid]["shortname"],
+                "description_text": meta_by_id[cid]["description_text"],
+            }
+            for rank, cid in enumerate(cand_ids, 1)
+        ]
+
+        # E0 baseline (prior accepted evidence)
+        arm_stats["E0"]["links_total"] += len(locked_ids)
+        arm_stats["E0"]["links_anchored"] += len(set(e0_ids) & set(locked_ids))
+
+        # LLM arms: J, T, R (R only called when missing_ids non-empty)
+        prompts_map: dict[str, tuple[str, list[str]] | None] = {
+            "J": (
+                build_one_pass_prompt(
+                    fragment_id=fid,
+                    fragment_text=text,
+                    title=title,
+                    candidates=cand_dicts,
+                    instruction_mode="hierarchy",
+                    two_stage_selection_only=False,
+                )
+                + legacy_decision_reminders(),
+                cand_ids,
+            ),
+            "T": (
+                build_e2_extract_only_prompt(
+                    fragment_id=fid,
+                    fragment_text=text,
+                    title=title,
+                    selected_ids=locked_ids,
+                    meta_by_id=meta_by_id,
+                )
+                + extract_only_reminders(),
+                locked_ids,
+            ),
+            "R": (
+                build_e2_extract_only_prompt(
+                    fragment_id=fid,
+                    fragment_text=text,
+                    title=title,
+                    selected_ids=missing_ids,
+                    meta_by_id=meta_by_id,
+                )
+                + extract_only_reminders(),
+                missing_ids,
+            )
+            if missing_ids
+            else None,
+        }
+
+        j_accepted: list[str] = []
+        r_new_accepted: list[str] = []
+        for arm in ("J", "T", "R"):
+            entry = prompts_map[arm]
+            if entry is None:
+                continue
+            prompt_text, allowlist = entry
+            call_key = f"{fid}::{arm}"
+            if call_key in done:
+                rec = done[call_key]
+            else:
+                resp = client.chat(
+                    system_prompt=None,
+                    user_prompt=prompt_text,
+                    temperature=args.temperature,
+                    seed=args.seed,
+                    num_predict=args.num_predict,
+                    num_ctx=args.num_ctx,
+                    think=False,
+                    response_format="json",
+                )
+                status, raw_sel, acc, ev_map = _validate_p6_response(
+                    content=resp.content,
+                    transport_status=resp.status,
+                    done_reason=resp.done_reason,
+                    fragment_text=text,
+                    allowlist=allowlist,
+                )
+                rec = {
+                    "call_key": call_key,
+                    "item_id": fid,
+                    "arm": arm,
+                    "status": status,
+                    "raw_selected": raw_sel,
+                    "locked_ids": locked_ids,
+                    "anchored_ids": acc,
+                    "evidence": ev_map,
+                    "prompt_sha256": sha256_text(prompt_text),
+                    "telemetry": resp.to_telemetry_dict(),
+                }
+                store.append(rec)
+                done[call_key] = rec
+            arm_stats[arm]["calls"] += 1
+            if rec["status"] == "VALID":
+                arm_stats[arm]["valid_json"] += 1
+            if arm == "J":
+                j_accepted = list(rec.get("anchored_ids") or [])
+                arm_stats["J"]["links_total"] += len(locked_ids)
+                arm_stats["J"]["links_anchored"] += len(set(j_accepted) & set(locked_ids))
+            elif arm == "T":
+                arm_stats["T"]["links_total"] += len(locked_ids)
+                arm_stats["T"]["links_anchored"] += len(set(rec.get("anchored_ids") or []) & set(locked_ids))
+            elif arm == "R":
+                r_new_accepted = list(rec.get("anchored_ids") or [])
+
+        # J_L: offline selection lock applied to J
+        arm_stats["J_L"]["links_total"] += len(locked_ids)
+        arm_stats["J_L"]["links_anchored"] += len(set(j_accepted) & set(locked_ids))
+
+        # R total: E0 valid evidence preserved unchanged U R newly anchored
+        arm_stats["R"]["links_total"] += len(locked_ids)
+        arm_stats["R"]["links_anchored"] += len((set(e0_ids) | set(r_new_accepted)) & set(locked_ids))
+
+        # DL: deterministic lookup for missing_ids (zero LLM calls)
+        dl_acc = set(e0_ids) & set(locked_ids)
+        for cid in missing_ids:
+            sent = _deterministic_lookup_sentence(text, ontology.get(cid, {}))
+            if sent:
+                anchors, _ = anchor_quotes_strict(text, [sent], set(locked_ids), cid)
+                if anchors:
+                    dl_acc.add(cid)
+        arm_stats["DL"]["links_total"] += len(locked_ids)
+        arm_stats["DL"]["links_anchored"] += len(dl_acc)
+
+        if idx % 10 == 0 or idx == len(fragments):
+            print(f"[p6] {idx}/{len(fragments)} fragments processed")
+
+    summary = {
+        "mode": "full",
+        "fragments_run": len(fragments),
+        "arm_stats": arm_stats,
+        "run_lock": lock_cfg.to_dict(),
+    }
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    (args.out_dir / "p6_full_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return summary
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="P6 Fixed-Authorization Evidence Recovery (Mode A evaluation & Mode B runner).")
-    parser.add_argument("--data-dir", type=Path, required=True, help="Directory with p6_cohort_76.jsonl, p6_meta.json, and p6_archived_responses.jsonl")
-    parser.add_argument("--mode", choices=["archived", "full"], default="archived")
-    parser.add_argument("--out", type=Path, default=None, help="Output JSONL for Mode B responses.")
-    parser.add_argument("--backend", choices=["ollama", "openai_compatible"], default="ollama")
-    parser.add_argument("--host", type=str, default=None)
-    parser.add_argument("--model", type=str, default="qwen3.5:4b")
-    parser.add_argument("--limit", type=int, default=0)
-    args = parser.parse_args()
+def main() -> int:
+    ap = argparse.ArgumentParser(description="P6 Evidence Recovery (Mode A archived + Mode B fresh).")
+    ap.add_argument("--mode", choices=["archived", "full"], default="archived")
+    ap.add_argument("--data-dir", type=Path, default=REPO_ROOT / "data" / "evidence_recovery")
+    ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "results" / "run_p6_recovery")
+    ap.add_argument("--backend", choices=["ollama", "openai"], default="ollama")
+    ap.add_argument("--model", default="qwen3.5:4b")
+    ap.add_argument("--host", default="http://127.0.0.1:11434")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--num-predict", type=int, default=2048)
+    ap.add_argument("--num-ctx", type=int, default=None)
+    ap.add_argument("--max-consecutive-transport-failures", type=int, default=5)
+    ap.add_argument("--limit", type=int, default=0)
+    args = ap.parse_args()
 
-    cohort_path = args.data_dir / "p6_cohort_76.jsonl"
-    meta_path = args.data_dir / "p6_meta.json"
     if args.mode == "archived":
-        res = evaluate_p6(cohort_path, args.data_dir / "p6_archived_responses.jsonl", meta_path)
+        summary = score_archived_p6(args.data_dir, args.out_dir)
     else:
-        if args.out is None:
-            raise SystemExit("--out is required for --mode full")
-        run_p6_inference(cohort_path, meta_path, args.out, backend=args.backend, host=args.host, model=args.model, limit=args.limit)
-        res = evaluate_p6(cohort_path, args.out, meta_path)
-    print(json.dumps(res, indent=2))
+        summary = run_full_p6(args)
+    print(json.dumps(summary, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

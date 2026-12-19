@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mode A & Mode B runner for External OATutor Panels (Table 5).
+"""Mode A & Mode B runner for External OATutor Panels (Dec 13 Report Sec. 3 & continuation panels).
 
 Supports all three December 13 OATutor panels (CC BY 4.0, OATutor-Content commit 5693acd):
   - college_algebra    (125 steps, 54 lesson clusters, seed 20261212)
@@ -13,11 +13,15 @@ Mode A (--mode archived):
 Mode B (--mode full):
   1. Computes the 7 full-catalogue rankings via moodle_competency.f2_rankers.RankerSuite
      (portable HuggingFace E5-base + BGE-M3 CLS encoders, or pinned local snapshots via AARECO_MODELS_ROOT).
-  2. Runs B4 (LBG-BM25 top-5 + LLM) and B5 (BGE-M3 top-5 + LLM) using the verbatim OATutor quote
-     prompt with --model (default qwen3.5:4b, or any additional Ollama / OpenAI-compatible LLM).
-  3. Applies the frozen UTC417 F2 model (AARECO_F2_SCORE_BY_COMPETENCY_ID_V1.json, threshold 0.40)
+  2. Computes all 5 original top-1 retrieval baselines under the exact matched evaluation protocol:
+     B0_BM25_TOP1, B0_TFIDF_TOP1, B1_E5_TOP1, B2_BGE_TOP1, B3_RRF_BGE_TOP1.
+  3. Runs B4 (LBG-BM25 top-5 + LLM) and B5 (BGE-M3 top-5 + LLM) using the verbatim OATutor quote
+     prompt with --model (default qwen3.5:4b, or any Ollama / OpenAI-compatible LLM), with locked
+     run-configuration checkpoint isolation, transport circuit breaker, and full raw/token/timing logs.
+  4. Applies the frozen UTC417 F2 model (AARECO_F2_SCORE_BY_COMPETENCY_ID_V1.json, threshold 0.40)
      strictly offline with zero retraining to produce B6 (BGE-M3 + LLM + F2).
-  4. Evaluates B4, B5, B6, and top-1 retrieval baselines with 20,000-draw paired cluster bootstrap.
+  5. Evaluates all top-1 retrieval baselines alongside B4, B5, and B6 with 20,000-draw paired
+     cluster bootstrap CIs.
 """
 
 from __future__ import annotations
@@ -37,7 +41,13 @@ sys.path.insert(0, str(REPO_ROOT / "experiments"))
 sys.path.insert(0, str(REPO_ROOT / "experiments" / "prompts"))
 sys.path.insert(0, str(REPO_ROOT / "experiments" / "evaluation"))
 
-from common_llm import PortableLLMClient, append_checkpoint, load_checkpoint  # noqa: E402
+from common_llm import (  # noqa: E402
+    LLMClient,
+    LockedCheckpointStore,
+    RunLockConfig,
+    sha256_file,
+    sha256_text,
+)
 from metrics import paired_bootstrap, per_item_counts, pooled, prf  # noqa: E402
 from moodle_competency.f2_rank_features import (  # noqa: E402
     RANKERS,
@@ -52,7 +62,7 @@ from moodle_competency.f2_rankers import (  # noqa: E402
     RankerSuite,
     local_dense_encoders,
 )
-from oatutor_prompts import build_oatutor_messages, decode_quote_response  # noqa: E402
+from oatutor_prompts import SYSTEM_QUOTE, build_oatutor_messages, decode_quote_response  # noqa: E402
 
 EXPECTED_ARTIFACT_SHA256 = "cd1f946595ecbf50352c7dd0dc8ded9350daf92f0e2c909356d39b538cfb8edf"
 DEFAULT_ARTIFACT = REPO_ROOT / "artifacts" / "f2" / "AARECO_F2_SCORE_BY_COMPETENCY_ID_V1.json"
@@ -63,9 +73,30 @@ PANEL_DEFAULTS = {
     "intro_statistics": {"seed": 20261213, "dir": REPO_ROOT / "data" / "splits" / "oatutor_intro_statistics"},
 }
 
+TOP1_BASELINES: tuple[tuple[str, str], ...] = (
+    ("B0_BM25_TOP1", "bm25"),
+    ("B0_TFIDF_TOP1", "tfidf"),
+    ("B1_E5_TOP1", "e5"),
+    ("B2_BGE_TOP1", "bge"),
+    ("B3_RRF_BGE_TOP1", "rrf_bge"),
+)
+
 
 def _load_jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def compute_top1_baselines(
+    rankings_by_item: dict[str, dict[str, CompetencyRanking]],
+    item_ids: list[str],
+) -> dict[str, dict[str, list[str]]]:
+    """Extract the 5 original top-1 retrieval baselines on the exact matched item population."""
+    out: dict[str, dict[str, list[str]]] = {}
+    for arm_name, rk_key in TOP1_BASELINES:
+        out[arm_name] = {
+            iid: list(rankings_by_item[iid][rk_key].ranked_ids[:1]) for iid in item_ids if iid in rankings_by_item
+        }
+    return out
 
 
 def portable_dense_encoders(*, device: str = "cuda", models_root: Path | None = None) -> DenseEncoders:
@@ -208,10 +239,25 @@ def _load_archived_rankings(path: Path, catalogue_ids: list[str]) -> dict[str, d
     out: dict[str, dict[str, CompetencyRanking]] = {}
     for row in _load_jsonl(path):
         iid = row["item_id"]
-        out[iid] = {
-            rk: CompetencyRanking(row["rankings"][rk]["order"], row["rankings"][rk]["scores"], catalogue_ids)
-            for rk in RANKERS
-        }
+        if "rankings" in row:
+            out[iid] = {
+                rk: CompetencyRanking(row["rankings"][rk]["order"], row["rankings"][rk]["scores"], catalogue_ids)
+                for rk in RANKERS
+            }
+        elif "top20" in row and "top20_scores" in row:
+            per_rk: dict[str, CompetencyRanking] = {}
+            for rk in RANKERS:
+                top_ids = list(row["top20"][rk])
+                top_scores = [float(s) for s in row["top20_scores"][rk]]
+                scores_map: dict[str, float] = dict(zip(top_ids, top_scores))
+                floor = (min(top_scores) if top_scores else 0.0) - 1e-6
+                tail = [cid for cid in catalogue_ids if cid not in scores_map]
+                for cid in tail:
+                    scores_map[cid] = floor
+                per_rk[rk] = CompetencyRanking(top_ids + tail, scores_map, catalogue_ids)
+            out[iid] = per_rk
+        else:
+            raise KeyError(f"Unrecognized archived ranking format in {path}: keys={list(row.keys())}")
     return out
 
 
@@ -227,6 +273,7 @@ def run_full_panel(
     device: str = "cuda",
     limit: int = 0,
     reuse_archived_rankings: bool = False,
+    max_consecutive_transport_failures: int = 5,
 ) -> dict[str, Any]:
     cfg = PANEL_DEFAULTS[panel_name]
     pdir = panel_dir or cfg["dir"]
@@ -249,16 +296,61 @@ def run_full_panel(
     arch_rk_path = pdir / "archived_rankings.jsonl"
     if reuse_archived_rankings and arch_rk_path.exists():
         rankings_by_item = _load_archived_rankings(arch_rk_path, catalogue_ids)
+        retrieval_source = "archived_rankings"
     else:
         models_root = Path(os.environ["AARECO_MODELS_ROOT"]) if os.getenv("AARECO_MODELS_ROOT") else None
         encoders = portable_dense_encoders(device=device, models_root=models_root)
         suite = RankerSuite(catalogue, encoders)
         rankings_by_item, _ = suite.rank({it["item_id"]: it["text"] for it in items})
+        retrieval_source = "fresh_7_ranker_suite"
 
-    # Step 2: B4 (LBG-BM25 top-5) and B5 (BGE-M3 top-5) LLM inference with durable JSONL checkpointing
-    ckpt_path = out_dir / f"{panel_name}_llm_predictions.jsonl"
-    done = load_checkpoint(ckpt_path)
-    client = PortableLLMClient(backend=backend, model=model, host=host)
+    # Step 1b: Original top-1 retrieval baselines on exact matched items
+    top1_preds = compute_top1_baselines(rankings_by_item, iids)
+    top1_rows = [
+        {"item_id": iid, **{arm: top1_preds[arm][iid] for arm, _ in TOP1_BASELINES}}
+        for iid in iids
+    ]
+    (out_dir / f"{panel_name}_top1_predictions.jsonl").write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in top1_rows) + "\n",
+        encoding="utf-8",
+    )
+
+    # Step 2: B4 (LBG-BM25 top-5) and B5 (BGE-M3 top-5) LLM inference with locked checkpointing
+    effective_backend = "openai" if backend == "openai_compatible" else backend
+    client = LLMClient(
+        backend=effective_backend,
+        model=model,
+        host=host or os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"),
+        max_consecutive_transport_failures=max_consecutive_transport_failures,
+    )
+    lock_cfg = RunLockConfig(
+        experiment=f"oatutor_{panel_name}_full",
+        backend=effective_backend,
+        model=model,
+        model_digest=client.model_digest,
+        prompt_hashes={"system_quote": sha256_text(SYSTEM_QUOTE), "kind": sha256_text("oatutor_quote_v1")},
+        dataset_id=f"oatutor_{panel_name}",
+        dataset_sha256=sha256_file(pdir / "items.jsonl") + ":" + sha256_file(pdir / "catalogue.jsonl"),
+        retrieval_config={
+            "source": retrieval_source,
+            "b4_ranker": "lbg_bm25",
+            "b5_ranker": "bge",
+            "top_k": 5,
+            "f2_artifact_sha256": EXPECTED_ARTIFACT_SHA256,
+        },
+        generation_params={
+            "temperature": 0.0,
+            "seed": 17,
+            "num_ctx": 8192,
+            "num_predict": 600,
+            "think": False,
+            "response_format": "schema",
+        },
+    )
+    store = LockedCheckpointStore(
+        out_dir / f"{panel_name}_llm_predictions.jsonl", lock_cfg, key_field="checkpoint_key"
+    )
+    done = store.load_completed()
 
     for arm, rk_key in (("B4", "lbg_bm25"), ("B5", "bge")):
         for it in items:
@@ -268,19 +360,22 @@ def run_full_panel(
                 continue
             cands = list(rankings_by_item[iid][rk_key].ranked_ids[:5])
             msgs, schema, _ = build_oatutor_messages(it["text"], cands, defs, kind="quote")
+            sys_msg = msgs[0]["content"]
+            usr_msg = msgs[1]["content"]
             resp = client.chat(
-                msgs,
-                schema=schema,
+                system_prompt=sys_msg,
+                user_prompt=usr_msg,
                 temperature=0.0,
                 seed=17,
                 num_ctx=8192,
                 num_predict=600,
                 think=False,
+                response_format=schema if effective_backend == "ollama" else "json",
             )
             strict, partial, bad = (None, [], {"transport": 1})
-            if resp["status"] == "SUCCEEDED" and resp["content"]:
+            if resp.status == "OK" and resp.content:
                 try:
-                    strict, partial, bad = decode_quote_response(resp["content"], it["text"], cands)
+                    strict, partial, bad = decode_quote_response(resp.content, it["text"], cands)
                 except Exception:  # noqa: BLE001
                     strict, partial, bad = None, [], {"schema": 1}
             rec = {
@@ -289,13 +384,14 @@ def run_full_panel(
                 "model": model,
                 "item_id": iid,
                 "candidates": cands,
-                "status": resp["status"],
-                "elapsed_s": resp["elapsed_s"],
+                "status": resp.status,
                 "strict": strict,
                 "partial": partial,
                 "bad": bad,
+                "prompt_sha256": sha256_text(usr_msg),
+                "telemetry": resp.to_telemetry_dict(),
             }
-            append_checkpoint(ckpt_path, rec)
+            store.append(rec)
             done[ck] = rec
 
     # Step 3: B6 offline F2 filtering on B5 strict proposals using frozen UTC417 artifact
@@ -313,15 +409,40 @@ def run_full_panel(
         probs = frozen.probabilities(matrix)
         b6_preds[iid] = [cid for cid, prob in zip(cids, probs) if float(prob) >= frozen.threshold]
 
-    c4 = per_item_counts(b4_preds, refs, iids)
-    c5 = per_item_counts(b5_preds, refs, iids)
-    c6 = per_item_counts(b6_preds, refs, iids)
-    summary: dict[str, Any] = {"panel": panel_name, "model": model, "n_items": len(iids), "arms": {}}
-    for label, c in (("B4_LBG_BM25_LLM", c4), ("B5_BGEM3_LLM", c5), ("B6_BGEM3_LLM_F2", c6)):
+    # Step 4: Score ALL top-1 retrieval baselines + B4 + B5 + B6 under the exact matched protocol
+    all_arms: list[tuple[str, dict[str, list[str]]]] = [
+        (arm_name, top1_preds[arm_name]) for arm_name, _ in TOP1_BASELINES
+    ] + [
+        ("B4_LBG_BM25_LLM", b4_preds),
+        ("B5_BGEM3_LLM", b5_preds),
+        ("B6_BGEM3_LLM_F2", b6_preds),
+    ]
+    counts_map: dict[str, dict[str, tuple[int, int, int]]] = {}
+    summary: dict[str, Any] = {
+        "panel": panel_name,
+        "model": model,
+        "model_digest": client.model_digest,
+        "n_items": len(iids),
+        "n_clusters": len({clusters[iid] for iid in iids}),
+        "retrieval_source": retrieval_source,
+        "arms": {},
+        "run_lock": lock_cfg.to_dict(),
+    }
+    for label, mp in all_arms:
+        c = per_item_counts(mp, refs, iids)
+        counts_map[label] = c
         tp, fp, fn = pooled(c, iids)
         p, r, f1 = prf(tp, fp, fn)
         summary["arms"][label] = {"tp": tp, "fp": fp, "fn": fn, "p": round(p, 4), "r": round(r, 4), "f1": round(f1, 4)}
-    diff, lo, hi, p_gt0 = paired_bootstrap(c6, c5, clusters, draws=20000, seed=seed)
+
+    subset_clusters = {iid: clusters[iid] for iid in iids}
+    diff, lo, hi, p_gt0 = paired_bootstrap(
+        counts_map["B6_BGEM3_LLM_F2"],
+        counts_map["B5_BGEM3_LLM"],
+        subset_clusters,
+        draws=20000,
+        seed=seed,
+    )
     summary["B6_minus_B5"] = {"delta_f1": round(diff, 4), "ci95": [round(lo, 4), round(hi, 4)], "p_gt0": round(p_gt0, 4)}
     (out_dir / f"{panel_name}_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
@@ -333,13 +454,18 @@ def main() -> None:
     parser.add_argument("--mode", choices=["archived", "full"], default="archived")
     parser.add_argument("--panel-dir", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, default=Path("results/oatutor_fresh"))
-    parser.add_argument("--backend", choices=["ollama", "openai_compatible"], default="ollama")
+    parser.add_argument("--backend", choices=["ollama", "openai", "openai_compatible"], default="ollama")
     parser.add_argument("--host", type=str, default=None)
     parser.add_argument("--model", type=str, default="qwen3.5:4b")
     parser.add_argument("--artifact", type=Path, default=DEFAULT_ARTIFACT)
     parser.add_argument("--device", type=str, default=os.getenv("AARECO_DEVICE", "cuda"))
     parser.add_argument("--limit", type=int, default=0, help="Optional item cap for smoke tests.")
-    parser.add_argument("--reuse-archived-rankings", action="store_true", help="Reuse archived 7-ranker outputs when present.")
+    parser.add_argument("--max-consecutive-transport-failures", type=int, default=5)
+    parser.add_argument(
+        "--reuse-archived-rankings",
+        action="store_true",
+        help="Reuse archived 7-ranker outputs when present instead of recomputing dense embeddings.",
+    )
     args = parser.parse_args()
 
     if args.mode == "archived":
@@ -356,6 +482,7 @@ def main() -> None:
             device=args.device,
             limit=args.limit,
             reuse_archived_rankings=args.reuse_archived_rankings,
+            max_consecutive_transport_failures=args.max_consecutive_transport_failures,
         )
     print(json.dumps(res, indent=2))
 

@@ -1,0 +1,41 @@
+{
+  "head": "5693acd191b94f35bfc59d7a2f4fd89cce63f32b",
+  "first_parent_commits": 3132,
+  "ambiguous_step_ids": 0,
+  "commits_with_step_transitions": 1110,
+  "catalogue_changing_commits": 70,
+  "renamed_step_files_lower_bound": 1314,
+  "single_pass_vs_diff_tree_sample": {
+    "commits": 40,
+    "mismatches": 0
+  },
+  "problems_without_steps_tree_at_child": 916469,
+  "path_scope": [
+    "skillModel.json",
+    "coursePlans.json",
+    ":(glob)content-pool/*/*.json",
+    ":(glob)content-pool/*/steps/*/*.json"
+  ],
+  "commit_messages_matching_generation_terms": 1,
+  "step_transitions_by_stratum": {
+    "ADDED_OR_REMOVED_STEP": 2376127,
+    "FORMAT_OR_METADATA_ONLY": 18736,
+    "TEXT_CHANGE_STABLE_MAPPING": 7548,
+    "TAXONOMY_RENAME_ONLY": 1193,
+    "MAPPING_ONLY_EDIT": 793,
+    "TEXT_CHANGE_WITH_TAXONOMY_RENAME": 705,
+    "TEXT_CHANGE_MIXED": 402,
+    "UNKNOWN_OR_UNPARSABLE": 22
+  },
+  "distinct_problem_families_by_stratum": {
+    "ADDED_OR_REMOVED_STEP": 20507,
+    "FORMAT_OR_METADATA_ONLY": 12259,
+    "TEXT_CHANGE_WITH_TAXONOMY_RENAME": 609,
+    "TEXT_CHANGE_STABLE_MAPPING": 4011,
+    "TAXONOMY_RENAME_ONLY": 1030,
+    "TEXT_CHANGE_MIXED": 367,
+    "MAPPING_ONLY_EDIT": 642,
+    "UNKNOWN_OR_UNPARSABLE": 11
+  },
+  "note": "Aggregate only. Row-level transitions are steward_private."
+}

@@ -1,4 +1,4 @@
-"""Exact micro-F1 and paired cluster bootstrap metrics used across Tables 3–6."""
+"""Exact micro-F1 and paired cluster bootstrap metrics for the December 13 evaluations."""
 
 from __future__ import annotations
 
@@ -69,3 +69,23 @@ def paired_bootstrap(
     diff = f1_vec(w @ A) - f1_vec(w @ B)
     lo, hi = np.percentile(diff, [2.5, 97.5])
     return point, float(lo), float(hi), float((diff > 0).mean())
+
+
+def score_predictions(
+    preds: Mapping[str, Iterable[str]],
+    refs: Mapping[str, Iterable[str]],
+) -> dict[str, float | int]:
+    """Compute micro TP/FP/FN/precision/recall/micro_f1 over all reference item IDs."""
+    items = sorted(refs)
+    c = per_item_counts(preds, refs, items)
+    tp, fp, fn = pooled(c, items)
+    p, r, f1 = prf(tp, fp, fn)
+    return {
+        "n_items": len(items),
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "precision": round(p, 6),
+        "recall": round(r, 6),
+        "micro_f1": round(f1, 6),
+    }
