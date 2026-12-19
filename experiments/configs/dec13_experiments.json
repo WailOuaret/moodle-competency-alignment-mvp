@@ -1,0 +1,56 @@
+{
+  "campaign_reference": "AARECO Research Progress Update (13 December 2026) and Confirmation Run 20261213T012003Z",
+  "default_llm": {
+    "backend": "ollama",
+    "host_env": "OLLAMA_HOST",
+    "default_host": "http://127.0.0.1:11434",
+    "model": "qwen3.5:4b",
+    "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "temperature": 0,
+    "seed": 17,
+    "repeat_seeds": [23, 41],
+    "think": false,
+    "num_ctx": 8192,
+    "num_predict_oatutor": 600,
+    "num_predict_joint": 1024,
+    "num_predict_twostage_each": 512,
+    "num_predict_p6": 2048,
+    "top_p": 1,
+    "top_k": 20,
+    "repeat_penalty": 1.0
+  },
+  "custom_llm_support": {
+    "supported_backends": ["ollama", "openai_compatible"],
+    "note": "Pass --model <name> and optionally --backend openai_compatible --api-base http://host:port/v1 to evaluate new LLMs on the UTC GPU server under identical prompts, candidates, validation, and scoring."
+  },
+  "dense_encoders": {
+    "models_root_env": "AARECO_MODELS_ROOT",
+    "device_env": "AARECO_DEVICE",
+    "default_device": "cuda",
+    "bge_model": "BAAI/bge-m3",
+    "bge_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "e5_model": "intfloat/multilingual-e5-base",
+    "e5_revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "rrf_k": 60
+  },
+  "f2_model": {
+    "name": "AARECO_F2_SCORE_BY_COMPETENCY_ID_V1",
+    "relative_path": "artifacts/f2/AARECO_F2_SCORE_BY_COMPETENCY_ID_V1.json",
+    "sha256": "cd1f946595ecbf50352c7dd0dc8ded9350daf92f0e2c909356d39b538cfb8edf",
+    "threshold": 0.4,
+    "outer_folds": 5,
+    "inner_folds": 4,
+    "c_grid": [0.1, 1.0, 10.0],
+    "threshold_grid": [0.3, 0.4, 0.5, 0.6, 0.7],
+    "graph_policy": "december-sequential-immediate-child-v1",
+    "sklearn_note": "Use scikit-learn >= 1.9.1 for stable GroupKFold tie ordering; exact outer folds are locked in data/splits/utc417_fold_locks.json."
+  },
+  "bootstrap": {
+    "utc417_f2": {"draws": 20000, "seed": 20261209, "groups": 23},
+    "utc417_architecture": {"draws": 10000, "seed": 20261205, "groups": 25},
+    "oatutor_college_algebra": {"draws": 20000, "seed": 20261212, "clusters": 54},
+    "oatutor_elementary_algebra": {"draws": 20000, "seed": 20261213, "clusters": 71},
+    "oatutor_intro_statistics": {"draws": 20000, "seed": 20261213, "clusters": 59},
+    "p6_evidence_recovery": {"draws": 20000, "seed": 20261213}
+  }
+}
