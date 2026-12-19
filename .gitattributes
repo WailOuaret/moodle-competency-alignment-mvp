@@ -1,0 +1,4 @@
+# Preserve exact bytes for hash-locked model artifacts and LF line endings for Linux shell scripts
+artifacts/f2/*.json -text
+artifacts/f2/*.sha256 -text
+*.sh text eol=lf
